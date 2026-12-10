@@ -1,0 +1,2 @@
+-- As 8 tabelas serao definidas na proxima etapa.
+-- A estrutura de dados ainda sera ajustada pela equipe.
