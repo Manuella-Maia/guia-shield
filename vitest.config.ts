@@ -6,6 +6,10 @@ export default defineConfig({
     environment: 'node',
     // Arquivos de teste de API rodam em sequência (compartilham o mesmo banco)
     fileParallelism: false,
-    env: { NODE_ENV: 'test' },
+    env: {
+      NODE_ENV: 'test',
+      // O Vitest define BASE_URL='/' por conta própria, o que reprova na validação do env.ts
+      BASE_URL: 'http://localhost:3000',
+    },
   },
 });

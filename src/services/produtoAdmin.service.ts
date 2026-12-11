@@ -1,2 +1,2 @@
-// Cadastro e publicacao de produtos. Frente responsavel: C.
+// Gestão e publicação de guias. Frente responsavel: C.
 export {};

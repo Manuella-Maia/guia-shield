@@ -1,2 +1,85 @@
-// Consultas SQL de produto (arquivo compartilhado). Frente responsavel: A.
-export {};
+// Consultas SQL de produto (arquivo compartilhado: só muda com aviso à equipe).
+// Somente leituras básicas. Frente: A.
+import type { RowDataPacket } from 'mysql2/promise';
+import { pool } from '../db/conexao';
+import type { Produto } from '../models/produto.model';
+
+// manual_texto (LONGTEXT) fica de fora de propósito: é pesado e só a frente C precisa dele.
+const COLUNAS = `id, slug, nome, categoria, sistema, carga, dn_min, dn_max, entradas_max,
+  medida_interna, peso_kg, norma, tempo_estimado_min, motivo_recomendacao, imagem,
+  imagem_mapa, pecas, ferramentas, manual_arquivo, status_guia, criado_em, atualizado_em`;
+
+interface LinhaProduto extends RowDataPacket {
+  id: number;
+  slug: string;
+  nome: string;
+  categoria: string;
+  sistema: Produto['sistema'];
+  carga: Produto['carga'];
+  dn_min: number;
+  dn_max: number;
+  entradas_max: number;
+  medida_interna: string;
+  peso_kg: string; // DECIMAL chega como string
+  norma: string | null;
+  tempo_estimado_min: number | null;
+  motivo_recomendacao: string | null;
+  imagem: string | null;
+  imagem_mapa: string | null;
+  pecas: string | null;
+  ferramentas: string | null;
+  manual_arquivo: string | null;
+  status_guia: Produto['statusGuia'];
+  criado_em: Date;
+  atualizado_em: Date;
+}
+
+function paraProduto(l: LinhaProduto): Produto {
+  return {
+    id: l.id,
+    slug: l.slug,
+    nome: l.nome,
+    categoria: l.categoria,
+    sistema: l.sistema,
+    carga: l.carga,
+    dnMin: l.dn_min,
+    dnMax: l.dn_max,
+    entradasMax: l.entradas_max,
+    medidaInterna: l.medida_interna,
+    pesoKg: Number(l.peso_kg),
+    norma: l.norma,
+    tempoEstimadoMin: l.tempo_estimado_min,
+    motivoRecomendacao: l.motivo_recomendacao,
+    imagem: l.imagem,
+    imagemMapa: l.imagem_mapa,
+    pecas: l.pecas,
+    ferramentas: l.ferramentas,
+    manualArquivo: l.manual_arquivo,
+    statusGuia: l.status_guia,
+    criadoEm: l.criado_em,
+    atualizadoEm: l.atualizado_em,
+  };
+}
+
+export async function buscarPorId(id: number): Promise<Produto | null> {
+  const [linhas] = await pool.query<LinhaProduto[]>(
+    `SELECT ${COLUNAS} FROM produtos WHERE id = ?`,
+    [id],
+  );
+  return linhas[0] ? paraProduto(linhas[0]) : null;
+}
+
+export async function buscarPorSlug(slug: string): Promise<Produto | null> {
+  const [linhas] = await pool.query<LinhaProduto[]>(
+    `SELECT ${COLUNAS} FROM produtos WHERE slug = ?`,
+    [slug],
+  );
+  return linhas[0] ? paraProduto(linhas[0]) : null;
+}
+
+export async function listar(): Promise<Produto[]> {
+  const [linhas] = await pool.query<LinhaProduto[]>(
+    `SELECT ${COLUNAS} FROM produtos ORDER BY nome`,
+  );
+  return linhas.map(paraProduto);
+}

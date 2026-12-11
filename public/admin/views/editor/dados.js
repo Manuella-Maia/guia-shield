@@ -1,1 +1,1 @@
-// Aba de dados do produto. Frente: C.
+// Aba de dados do gui (tempo estimado, peças, ferramentas, imagens e motivo). Frente: C.
