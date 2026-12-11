@@ -667,6 +667,8 @@ Regra principal: **nunca rode `npm audit fix --force`**.
 | `npm test` falha com `BASE_URL: Invalid URL` | O Vitest define `BASE_URL` por conta própria | Conferir `test.env.BASE_URL` no `vitest.config.ts` |
 | `npm test` falha ao conectar | `ecocaixas_test` sem permissão ou inexistente | Reexecutar `db/criar-banco.sql` |
 | Login do admin com a senha nova não funciona | O seed não troca senha de admin existente | `DELETE FROM usuarios WHERE email = '...';` e `npm run seed` |
+| `npm.ps1 não pode ser carregado porque a execução de scripts foi desabilitada` | Política de execução do PowerShell | Usar `npm.cmd install`, rodar no CMD, ou `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` |
+| `ERR_REQUIRE_ESM` ao rodar `npm test` | Node anterior à 22.12 | Atualizar o Node para 22.12 ou superior, ou renomear `vitest.config.ts` para `vitest.config.mts` |
 
 ---
 
