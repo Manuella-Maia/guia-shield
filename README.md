@@ -39,19 +39,20 @@ O projeto contempla:
   - [🤝 Arquivos compartilhados](#-arquivos-compartilhados)
     - [Boas práticas](#boas-práticas)
   - [🌿 Fluxo de Git](#-fluxo-de-git)
-    - [Branches principais](#branches-principais)
+    - [Branches de trabalho](#branches-de-trabalho)
     - [Regras de desenvolvimento](#regras-de-desenvolvimento)
+    - [Revisão de PR](#revisão-de-pr)
     - [Fluxo de contribuição](#fluxo-de-contribuição)
+    - [Exemplo de ordem de integração](#exemplo-de-ordem-de-integração)
   - [💬 Padrão de commits](#-padrão-de-commits)
     - [1. Estrutura de um commit](#1-estrutura-de-um-commit)
     - [2. Tipos de commits](#2-tipos-de-commits)
-    - [3. Exemplos de commits por módulo](#3-exemplos-de-commits-por-módulo)
-    - [4. Exemplos de commits para organização do projeto](#4-exemplos-de-commits-para-organização-do-projeto)
-    - [5. Commits com descrição detalhada](#5-commits-com-descrição-detalhada)
-    - [6. Exemplos de commits que devem ser evitados](#6-exemplos-de-commits-que-devem-ser-evitados)
-    - [7. Padrão de nomenclatura das branches](#7-padrão-de-nomenclatura-das-branches)
-    - [8. Exemplos de comandos Git](#8-exemplos-de-comandos-git)
-    - [9. Boas práticas de commits](#9-boas-práticas-de-commits)
+    - [3. Exemplos de commits para organização do projeto](#3-exemplos-de-commits-para-organização-do-projeto)
+    - [4. Commits com descrição detalhada](#4-commits-com-descrição-detalhada)
+    - [5. Exemplos de commits que devem ser evitados](#5-exemplos-de-commits-que-devem-ser-evitados)
+    - [6. Padrão de nomenclatura das branches](#6-padrão-de-nomenclatura-das-branches)
+    - [7. Exemplos de comandos Git](#7-exemplos-de-comandos-git)
+    - [8. Boas práticas de commits](#8-boas-práticas-de-commits)
   - [⚠️ Limitações conhecidas](#️-limitações-conhecidas)
     - [Sessões em memória](#sessões-em-memória)
     - [Banco de desenvolvimento](#banco-de-desenvolvimento)
@@ -310,49 +311,96 @@ Alguns arquivos possuem impacto direto em diferentes módulos e, por isso, exige
 
 ## 🌿 Fluxo de Git
 
-O projeto utiliza branches específicas para organizar o desenvolvimento de cada frente.
+O projeto usa **branches pequenas, cada uma focada em uma funcionalidade**. A equipe tem 4 pessoas, divididas por camada:
 
-### Branches principais
+| Sigla | Pessoa | Onde trabalha |
+|---|---|---|
+| **BD** | Banco de dados | `db/`, `src/repositories/`, `src/models/` |
+| **BE** | Back-end | `src/routes/`, `src/services/`, `src/middlewares/`, `src/ia/`, `src/utils/` |
+| **FE** | Front-end | `public/` |
+| **AP** | Apoio (auxilia todos) | `tests/`, `docs/`, `scripts/`, README, `package.json` e revisão de PRs |
 
-| Branch | Responsabilidade |
-|---|---|
-| `main` | Versão principal e integrada do projeto |
-| `feature/escolha` | Desenvolvimento do Guia de Escolha |
-| `feature/montagem` | Desenvolvimento do Guia de Montagem |
-| `feature/admin` | Desenvolvimento da Central Administrativa |
-| `feature/seguranca-testes` | Segurança, testes e documentação |
+A descrição detalhada de cada branch (objetivo, arquivos permitidos, teste e critério de pronto) está em [`docs/branches.md`](docs/branches.md).
+
+### Branches de trabalho
+
+| # | Branch | Pessoa | Requisitos | Depende de |
+|---|---|---|---|---|
+| 1 | `docs/contratos-e-helper-testes` | AP | Base de todos os RF | Nenhuma |
+| 2 | `feature/db-repositorios-montagem` | BD | RF11, RF13 | `docs/contratos-e-helper-testes` |
+| 3 | `feature/db-repositorios-admin` | BD | RF14, RF15, RF16, RF17, RF20 | `docs/contratos-e-helper-testes` |
+| 4 | `feature/escolha-recomendacao-api` | BE | RF03, RF04, RF05, RF06 | `docs/contratos-e-helper-testes` |
+| 5 | `feature/montagem-api` | BE | RF07, RF08, RF10, RF11 | `feature/db-repositorios-montagem` |
+| 6 | `feature/assistente-api` | BE | RF13 | `feature/db-repositorios-montagem` e `feature/montagem-api` |
+| 7 | `feature/admin-login-api` | BE | RF14 | `feature/db-repositorios-admin` |
+| 8 | `feature/admin-guia-api` | BE | RF15, RF16, RF17 | `feature/admin-login-api` |
+| 9 | `feature/admin-publicacao-api` | BE | RF20, RF21 | `feature/admin-guia-api` e `feature/montagem-api` |
+| 10 | `feature/escolha-ui` | FE | RF01, RF02, RF04, RF05, RF06 | `feature/escolha-recomendacao-api` |
+| 11 | `feature/montagem-ui` | FE | RF08, RF09, RF10, RF11, RF12 | `feature/montagem-api` |
+| 12 | `feature/assistente-ui` | FE | RF13 | `feature/assistente-api` e `feature/montagem-ui` |
+| 13 | `feature/admin-login-ui` | FE | RF14 | `feature/admin-login-api` |
+| 14 | `feature/admin-editor-ui` | FE | RF15, RF16, RF17 | `feature/admin-guia-api` e `feature/admin-login-ui` |
+| 15 | `feature/admin-publicacao-ui` | FE | RF20, RF21 | `feature/admin-publicacao-api`, `feature/admin-editor-ui` e `feature/montagem-ui` |
+
+**Como ler a coluna "Depende de":** a branch só é integrada na `main` depois que todas as listadas já foram integradas. O FE pode começar antes, usando os exemplos de JSON do documento de contratos, mas só faz o merge depois da API correspondente.
+
+**Fora do escopo agora** (só se sobrar tempo, sem contar com elas): RF18 (manual em PDF), RF19 (rascunho com IA), RF22 (painel de indicadores) e RF23 (perguntas encaminhadas). RF02 fica sem vazão e capacidade, RF08 sem alerta de segurança e RF12 sem cuidados de manutenção.
+
+**Tarefas pequenas, sem requisito** (feitas pelo AP em branches curtas próprias): `chore/atualiza-vitest`, `chore/backup-script` e `docs/evidencias`.
 
 ### Regras de desenvolvimento
 
-1. Cada integrante deve trabalhar na branch correspondente à sua frente.
-2. As alterações devem ser registradas por meio de commits padronizados.
-3. Antes de integrar funcionalidades, as alterações devem ser revisadas.
-4. Alterações na `main` somente por meio de **Pull Request (PR)**.
-5. Evite realizar alterações diretamente na `main`.
+1. Cada pessoa trabalha **uma branch por vez**, nas branches da sua sigla na tabela.
+2. Toda branch nasce da `main` **atualizada** (`git pull origin main`), nunca de outra branch.
+3. Não crie a branch antes de as branches das quais ela depende estarem integradas na `main`.
+4. Alterações na `main` somente por **Pull Request (PR)**, com pelo menos **1 aprovação**.
+5. Cada branch trabalha só nos arquivos da sua camada. Se precisar de algo de outra camada, peça à pessoa responsável em vez de editar.
+6. `app.ts`, `env.ts`, `schema.sql` e `package.json` só mudam com aviso à equipe.
+7. Cada branch cria o próprio arquivo de teste em `tests/api/` e não edita o `saude.test.ts`.
+8. Commits no padrão da seção [Padrão de commits](#-padrão-de-commits).
+
+### Revisão de PR
+
+- **Revisão cruzada:** o PR do FE é revisado pelo BE (confere o contrato), o do BE pelo BD (confere as consultas), o do BD pelo BE (confere o uso) e o do AP por quem estiver livre.
+- **O AP confere em todo PR:** `npm run build` sem erro, testes passando, nenhum `.env` nem arquivo de `uploads/` no commit e `package.json` intacto (ou alterado com aviso).
+- A descrição do PR cita o RF, os arquivos alterados e como testar.
 
 ### Fluxo de contribuição
 
 ```text
-main
+main (atualizada)
   │
-  ├── feature/escolha
-  │       └── Commits → Pull Request
+  ▼
+git pull origin main
   │
-  ├── feature/montagem
-  │       └── Commits → Pull Request
+  ▼
+git checkout -b feature/nome-da-branch
   │
-  ├── feature/admin
-  │       └── Commits → Pull Request
+  ▼
+Commits padronizados → push → Pull Request
   │
-  └── feature/seguranca-testes
-          └── Commits → Pull Request
-                    │
-                    ▼
-              Revisão da equipe
-                    │
-                    ▼
-              Integração na main
+  ▼
+Revisão cruzada + conferência do AP
+  │
+  ▼
+Integração na main
+  │
+  ▼
+Quem depende desta branch pode criar a sua
 ```
+
+### Exemplo de ordem de integração
+
+```text
+1. docs/contratos-e-helper-testes
+2. feature/db-repositorios-montagem · feature/db-repositorios-admin · feature/escolha-recomendacao-api
+3. feature/montagem-api · feature/admin-login-api · feature/escolha-ui
+4. feature/assistente-api · feature/admin-guia-api · feature/montagem-ui · feature/admin-login-ui
+5. feature/admin-publicacao-api · feature/assistente-ui · feature/admin-editor-ui
+6. feature/admin-publicacao-ui
+```
+
+Branches da mesma linha não dependem entre si e podem ser feitas em paralelo.
 
 ---
 
@@ -398,87 +446,8 @@ Utilize os seguintes tipos para classificar as alterações:
 | `ci` | Alterações em integração e entrega contínua | `ci: configurar pipeline de testes` |
 | `revert` | Reversão de um commit anterior | `revert: reverter implementação do filtro` |
 
-### 3. Exemplos de commits por módulo
 
-Os exemplos abaixo servem como referência para as alterações realizadas nas diferentes frentes do Ecocaixas.
-
-**Guia de Escolha (Frente A)**
-
-```bash
-feat(escolha): criar tela inicial do guia de escolha
-
-feat(escolha): adicionar seleção de categoria de produtos
-
-feat(escolha): implementar filtro por dimensões
-
-feat(escolha): adicionar exibição de detalhes dos produtos
-
-fix(escolha): corrigir seleção de modelo de caixa
-
-fix(escolha): ajustar validação das opções selecionadas
-
-style(escolha): melhorar layout da tela de seleção
-```
-
-**Guia de Montagem (Frente B)**
-
-```bash
-feat(montagem): criar página de instruções de montagem
-
-feat(montagem): adicionar acesso ao manual por QR Code
-
-feat(montagem): implementar etapas de montagem
-
-feat(montagem): adicionar imagens ilustrativas
-
-fix(montagem): corrigir carregamento das instruções
-
-style(montagem): ajustar apresentação das etapas
-```
-
-**Central Administrativa (Frente C)**
-
-```bash
-feat(admin): criar tela de login administrativo
-
-feat(admin): implementar autenticação de usuários
-
-feat(admin): adicionar cadastro de produtos
-
-feat(admin): implementar edição de produtos
-
-feat(admin): adicionar assistente virtual
-
-fix(admin): corrigir validação de credenciais
-
-fix(admin): ajustar gerenciamento de sessões
-
-style(admin): melhorar layout do painel administrativo
-```
-
-**Segurança, testes e documentação (Frente D)**
-
-```bash
-feat(seguranca): adicionar middleware de autenticação
-
-fix(seguranca): corrigir validação de sessão
-
-test: adicionar testes de unidade para produtos
-
-test: implementar testes de integração da API
-
-docs: atualizar documentação de instalação
-
-docs: adicionar diagramas de arquitetura
-
-chore: organizar estrutura de pastas
-
-chore: configurar arquivos de ambiente
-
-build: ajustar configuração de compilação
-```
-
-### 4. Exemplos de commits para organização do projeto
+### 3. Exemplos de commits para organização do projeto
 
 Para alterações estruturais, utilize preferencialmente `chore` ou `refactor`, dependendo da natureza da mudança.
 
@@ -498,7 +467,7 @@ chore: configurar .gitignore
 docs: atualizar mapa de pastas do projeto
 ```
 
-### 5. Commits com descrição detalhada
+### 4. Commits com descrição detalhada
 
 Quando uma alteração envolver várias modificações relacionadas, é possível utilizar uma descrição complementar.
 
@@ -516,7 +485,7 @@ feat(admin): implementar cadastro de produtos
 Adicionar formulário de cadastro, validação dos campos e integração com a API.
 ```
 
-### 6. Exemplos de commits que devem ser evitados
+### 5. Exemplos de commits que devem ser evitados
 
 Evite mensagens genéricas que não expliquem o que foi alterado.
 
@@ -530,7 +499,7 @@ Evite mensagens genéricas que não expliquem o que foi alterado.
 | `commit inicial` | `chore: configurar estrutura inicial do projeto` |
 | `arrumando coisas` | `fix(montagem): corrigir carregamento de imagens` |
 
-### 7. Padrão de nomenclatura das branches
+### 6. Padrão de nomenclatura das branches
 
 Além dos commits, as branches devem seguir uma nomenclatura consistente.
 
@@ -543,9 +512,9 @@ Além dos commits, as branches devem seguir uma nomenclatura consistente.
 | `test/` | Testes | `test/autenticacao` |
 | `chore/` | Manutenção | `chore/configuracao-projeto` |
 
-**Importante:** as branches principais de trabalho (`feature/escolha`, `feature/montagem`, `feature/admin` e `feature/seguranca-testes`) devem ser preservadas. Os exemplos de nomenclatura acima podem ser utilizados para branches auxiliares, quando necessário.
+**Importante:** as branches de trabalho são as 15 listadas em [Fluxo de Git](#-fluxo-de-git). As antigas `feature/escolha`, `feature/montagem`, `feature/admin` e `feature/seguranca-testes` **não são usadas**. Os prefixos da tabela acima valem também para branches auxiliares.
 
-### 8. Exemplos de comandos Git
+### 7. Exemplos de comandos Git
 
 **Verificar o estado atual:**
 
@@ -589,7 +558,7 @@ git checkout -b feature/nova-funcionalidade
 git pull origin feature/escolha
 ```
 
-### 9. Boas práticas de commits
+### 8. Boas práticas de commits
 
 - Faça commits pequenos e relacionados a uma única finalidade.
 - Utilize mensagens objetivas e descritivas.
