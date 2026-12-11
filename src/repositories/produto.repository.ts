@@ -83,3 +83,12 @@ export async function listar(): Promise<Produto[]> {
   );
   return linhas.map(paraProduto);
 }
+
+// Texto do manual (usado só pelo assistente e pela Central). Pesado: ler só quando preciso.
+export async function buscarManualTexto(produtoId: number): Promise<string | null> {
+  const [linhas] = await pool.query<(RowDataPacket & { manual_texto: string | null })[]>(
+    'SELECT manual_texto FROM produtos WHERE id = ?',
+    [produtoId],
+  );
+  return linhas[0]?.manual_texto ?? null;
+}

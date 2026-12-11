@@ -22,7 +22,12 @@ const esquema = z
     OLLAMA_URL: z.string().url().default('http://localhost:11434'),
     OLLAMA_MODELO: z.string().min(1).default('llama3.2'),
     IA_API_KEY: z.string().default(''),
-    PESO_LIMITE_KG: z.coerce.number().positive().default(60),
+    PESO_LIMITE_KG: z.coerce.number().positive().default(80),
+        // Número fictício de desenvolvimento (DDI + DDD + número, só dígitos)
+    WHATSAPP_NUMERO: z
+      .string()
+      .regex(/^\d{10,15}$/, 'use só dígitos, com DDI e DDD (ex.: 5527999999999)')
+      .default('5527999999999'),
   })
   .superRefine((v, ctx) => {
     if (v.IA_MODO === 'api' && !v.IA_API_KEY) {
