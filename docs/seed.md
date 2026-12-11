@@ -4,6 +4,22 @@ Este documento explica como o banco de desenvolvimento recebe os dados de exempl
 e como cada frente deve usá-los. **Todos os valores técnicos são fictícios** e
 precisam ser validados com a Ecocaixas antes de qualquer demonstração.
 
+# O que é o seed.ts
+
+"Seed" significa "semente". O db/seed.ts é o script que planta os dados iniciais no banco de desenvolvimento. O schema.sql cria as tabelas, mas elas nascem vazias, e sem dados ninguém consegue testar nada. Por exemplo, não dá para fazer login sem um administrador cadastrado. É o seed que resolve isso, para cada pessoa da equipe ter o mesmo ponto de partida.
+
+# O que ele faz hoje
+
+Cria o administrador, usando o ADMIN_EMAIL e o ADMIN_SENHA do .env. A senha é guardada como hash (nunca como texto puro). Se o e-mail já existir, ele não faz nada e mantém a senha atual.
+Copia as imagens de db/seed-imagens/ para uploads/imagens/, sem sobrescrever o que já estiver lá. Por enquanto a pasta está vazia, então ele copia 0.
+Recusa rodar em produção e mostra um resumo do que fez no final.
+
+Ele também sabe inserir produtos com o guia completo (mapa, etapas, checklist e FAQ), mas essa lista está vazia de propósito. Os produtos de exemplo vêm do arquivo db/seed-exemplo.sql, que você executa no Workbench antes.
+
+# Resumindo
+
+O schema.sql constrói a casa, o seed-exemplo.sql coloca os móveis de exemplo (produtos e guias), e o seed.ts entrega a chave (o administrador) e as imagens. Os dados são fictícios e servem só para desenvolver e testar. Os produtos reais virão da Ecocaixas.
+
 ## Como carregar os dados
 
 Pré-requisito: bancos criados (`db/criar-banco.sql`) e `db/schema.sql` aplicado.
