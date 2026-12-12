@@ -1,7 +1,7 @@
 // Leituras de etapas e checklist. Somente leitura: as escritas (frente C)
 // entram neste arquivo com aviso à equipe. Frente: B (compartilhado).
-import type { RowDataPacket } from 'mysql2/promise';
-import { pool } from '../db/conexao';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import { emTransacao, pool } from '../db/conexao';
 import type { ChecklistItem, Etapa } from '../models/etapa.model';
 
 interface LinhaEtapa extends RowDataPacket {
@@ -74,4 +74,44 @@ export async function listarEtapasComChecklist(produtoId: number): Promise<Etapa
     porEtapa.set(item.etapaId, lista);
   }
   return etapas.map((e) => ({ ...e, checklist: porEtapa.get(e.id) ?? [] }));
+}
+
+// ---------------------------------------------------------------------------
+// Escrita (frente C). Acrescentado pela branch feature/db-repositorios-admin.
+// ---------------------------------------------------------------------------
+
+// Uma etapa como a Central envia: o checklist é só a lista de textos.
+export interface EtapaEntrada {
+  titulo: string; // pode ser '' em rascunho; a validação de preenchimento é na publicação
+  texto: string;
+  alerta: string | null;
+  critica: boolean;
+  imagem: string | null;
+  checklist: string[];
+}
+
+// Troca TODAS as etapas do produto pela lista recebida, numa transação:
+// se algo falhar no meio, nada muda. A ordem de cada etapa (e de cada item) é a posição na lista.
+// Apagar as etapas apaga o checklist junto (ON DELETE CASCADE).
+// Não confere se o produto existe: o serviço deve fazer isso antes e devolver 404.
+export async function substituirEtapas(produtoId: number, etapas: EtapaEntrada[]): Promise<void> {
+  await emTransacao(async (conexao) => {
+    await conexao.query('DELETE FROM etapas WHERE produto_id = ?', [produtoId]);
+
+    for (const [i, etapa] of etapas.entries()) {
+      const [res] = await conexao.query<ResultSetHeader>(
+        `INSERT INTO etapas (produto_id, ordem, titulo, texto, alerta, critica, imagem)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [produtoId, i + 1, etapa.titulo, etapa.texto, etapa.alerta, etapa.critica ? 1 : 0, etapa.imagem],
+      );
+
+      for (const [j, texto] of etapa.checklist.entries()) {
+        await conexao.query('INSERT INTO checklist_itens (etapa_id, ordem, texto) VALUES (?, ?, ?)', [
+          res.insertId,
+          j + 1,
+          texto,
+        ]);
+      }
+    }
+  });
 }

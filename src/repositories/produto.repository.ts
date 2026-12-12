@@ -92,3 +92,17 @@ export async function buscarManualTexto(produtoId: number): Promise<string | nul
   );
   return linhas[0]?.manual_texto ?? null;
 }
+
+// ---------------------------------------------------------------------------
+// Escrita (frente C). Acrescentado pela branch feature/db-repositorios-admin.
+// REGRA DO PROJETO: não existe função que altere o slug nem os dados técnicos
+// (dn_min, dn_max, peso_kg, sistema, carga, entradas_max). Só o status do guia.
+// ---------------------------------------------------------------------------
+
+// Não avisa se o id não existe: o serviço deve chamar buscarPorId antes e devolver 404.
+export async function atualizarStatusGuia(id: number, status: Produto['statusGuia']): Promise<void> {
+  if (status !== 'RASCUNHO' && status !== 'PUBLICADO') {
+    throw new Error(`Status de guia inválido: ${String(status)}`);
+  }
+  await pool.query('UPDATE produtos SET status_guia = ? WHERE id = ?', [status, id]);
+}
