@@ -2,26 +2,55 @@
 
 Fonte única dos formatos.
 
-**Erros:** 
+### Erros
+
 ```json
 {
   "erro": {
     "codigo": "...",
     "mensagem": "...",
-    "campos": "..."
+    "campos": [
+      {
+        "campo": "etapas.0.titulo",
+        "mensagem": "..."
+      }
+    ]
   }
 }
 ```
 
-Códigos: `DADOS_INVALIDOS` 400, `NAO_AUTENTICADO` 401, `CREDENCIAIS_INVALIDAS` 401, `NAO_ENCONTRADO` 404, `ETAPA_FORA_DE_ORDEM` 409, `ETAPAS_PENDENTES` 409, `GUIA_PUBLICADO` 409, `CHECKLIST_INCOMPLETO` 422, `GUIA_INCOMPLETO` 422.
+| Código                  | Status |
+| ----------------------- | ------ |
+| `DADOS_INVALIDOS`       | 400    |
+| `NAO_AUTENTICADO`       | 401    |
+| `CREDENCIAIS_INVALIDAS` | 401    |
+| `NAO_ENCONTRADO`        | 404    |
+| `ETAPA_FORA_DE_ORDEM`   | 409    |
+| `ETAPAS_PENDENTES`      | 409    |
+| `GUIA_PUBLICADO`        | 409    |
+| `CHECKLIST_INCOMPLETO`  | 422    |
+| `GUIA_INCOMPLETO`       | 422    |
+| `MUITAS_REQUISICOES`    | 429    |
 
-**Formatos de dados**
+- No erro `400`, `campos` é uma lista de `{ campo, mensagem }`. O `campo` indica o caminho do erro, como `etapas.0.titulo` ou `faq.2.palavrasChave`.
+- Corpo acima de ~100 KB é recusado com `413` (limite definido no `app.ts`).
+
+---
+
+## Formatos de dados
+
 - `pecas` e `ferramentas`: lista de textos (`["Sifão", "Tampa"]`).
 - `etapas_confirmadas`: lista das **ordens** das etapas confirmadas (`[1, 2]`). Inicia em `[]`.
 - Imagem: só o nome do arquivo.
 - Peso alto: `pesoKg > PESO_LIMITE_KG` (calculado no servidor).
 
-**`POST /api/recomendacoes`**
+---
+
+## Recomendação, produtos e guias
+
+### `POST /api/recomendacoes`
+
+Modo leigo:
 
 ```json
 {
@@ -32,6 +61,8 @@ Códigos: `DADOS_INVALIDOS` 400, `NAO_AUTENTICADO` 401, `CREDENCIAIS_INVALIDAS` 
   "dn": 100
 }
 ```
+
+Modo técnico:
 
 ```json
 {
@@ -44,12 +75,14 @@ Códigos: `DADOS_INVALIDOS` 400, `NAO_AUTENTICADO` 401, `CREDENCIAIS_INVALIDAS` 
 }
 ```
 
-- Leigo: `instalar` é o `sistema`; `local` é `carga` (calçada, jardim ou área sem carro = `PEDESTRE`; garagem ou rua = `VEICULAR`); `canos` vai de 1 a 4; `dn` é 50, 75, 100 ou 150, ou `null` para "não sei" (não filtra por DN).
-- Técnico: todos os campos opcionais, menos `sistema`. `observacoes` é só informativa e não filtra.
+- **Leigo:** `instalar` é o `sistema`; `local` é `carga` (calçada, jardim ou área sem carro = `PEDESTRE`; garagem ou rua = `VEICULAR`); `canos` vai de 1 a 4; `dn` é 50, 75, 100 ou 150, ou `null` para "não sei" (não filtra por DN).
+- **Técnico:** todos os campos opcionais, menos `sistema`. `observacoes` é só informativa e não filtra.
 - **Filtro:** `sistema` igual; `carga` igual (se informada); `entradasMax >= canos` (se informado); `dnMin <= dn <= dnMax` (se informado); `categoria` igual (se informada); `norma` contém o texto, sem diferenciar maiúsculas (a norma do seed tem o sufixo "(exemplo)").
 - **Desempate:** o primeiro por ordem alfabética do nome.
 - **Sem `sistema` ou sem nenhum produto que atenda:** recomendação geral (`geral: true`, `produto: null`, com `aviso`).
 - Corpo inválido → 400 `DADOS_INVALIDOS`.
+
+Resposta:
 
 ```json
 {
@@ -74,9 +107,11 @@ Códigos: `DADOS_INVALIDOS` 400, `NAO_AUTENTICADO` 401, `CREDENCIAIS_INVALIDAS` 
 
 A justificativa lista os critérios que bateram.
 
-**`GET /api/produtos`:** lista com `slug, nome, categoria, sistema, carga, dnMin, dnMax, entradasMax, medidaInterna, pesoKg, norma, imagem, guiaPublicado`.
+### `GET /api/produtos`
 
-**`GET /api/produtos/:slug/mapa?dn=100`**
+Lista com `slug, nome, categoria, sistema, carga, dnMin, dnMax, entradasMax, medidaInterna, pesoKg, norma, imagem, guiaPublicado`.
+
+### `GET /api/produtos/:slug/mapa?dn=100`
 
 ```json
 {
@@ -94,9 +129,11 @@ A justificativa lista os critérios que bateram.
 }
 ```
 
-O **servidor** troca `{tubo}` por `Ø 100 mm` (ou `conforme o tubo`, sem `dn`). Lista vazia se não há mapa; 404 se o slug não existe.
+O **servidor** troca `{tubo}` por `Ø 100 mm` (ou `conforme o tubo`, sem `dn`). Lista vazia se não há mapa; 404 se o `slug` não existe.
 
-**`GET /api/guias/:slug`** (só `PUBLICADO`; senão 404)
+### `GET /api/guias/:slug`
+
+Só para guia `PUBLICADO`; senão, 404.
 
 ```json
 {
@@ -129,9 +166,13 @@ O **servidor** troca `{tubo}` por `Ø 100 mm` (ou `conforme o tubo`, sem `dn`). 
 }
 ```
 
-**Instalação**
+---
 
-- `POST /api/instalacoes` com `{ "slug" }` → 201:
+## Instalação
+
+### `POST /api/instalacoes`
+
+Com `{ "slug" }` → 201:
 
 ```json
 {
@@ -141,9 +182,9 @@ O **servidor** troca `{tubo}` por `Ø 100 mm` (ou `conforme o tubo`, sem `dn`). 
 }
 ```
 
-Slug inexistente ou guia não publicado → 404 `NAO_ENCONTRADO`.
+`slug` inexistente ou guia não publicado → 404 `NAO_ENCONTRADO`.
 
-- `GET /api/instalacoes/:id`:
+### `GET /api/instalacoes/:id`
 
 ```json
 {
@@ -157,7 +198,9 @@ Slug inexistente ou guia não publicado → 404 `NAO_ENCONTRADO`.
 
 `etapaAtual` é a próxima a confirmar; `total + 1` significa "tudo confirmado, falta concluir". `id` que não é UUID → 400 `DADOS_INVALIDOS`; inexistente → 404 `NAO_ENCONTRADO`.
 
-- `POST /api/instalacoes/:id/etapas/:ordem/confirmar` com `{ "itens": [1, 2] }` (ordens dos itens marcados) → 200:
+### `POST /api/instalacoes/:id/etapas/:ordem/confirmar`
+
+Com `{ "itens": [1, 2] }` (ordens dos itens marcados) → 200:
 
 ```json
 {
@@ -167,14 +210,15 @@ Slug inexistente ou guia não publicado → 404 `NAO_ENCONTRADO`.
 }
 ```
 
-Casos:
-  - pular etapa (a anterior não está confirmada) → 409 `ETAPA_FORA_DE_ORDEM`;
-  - etapa crítica com item faltando → 422 `CHECKLIST_INCOMPLETO`;
-  - confirmar de novo uma etapa já confirmada → 200, só devolve o estado;
-  - `ordem` que não é número positivo, ou `itens` inválido → 400 `DADOS_INVALIDOS`;
-  - instalação ou etapa inexistente, ou guia despublicado → 404 `NAO_ENCONTRADO`.
+- Pular etapa (a anterior não está confirmada) → 409 `ETAPA_FORA_DE_ORDEM`.
+- Etapa crítica com item faltando → 422 `CHECKLIST_INCOMPLETO`.
+- Confirmar de novo uma etapa já confirmada → 200, só devolve o estado.
+- `ordem` que não é número positivo, ou `itens` inválido → 400 `DADOS_INVALIDOS`.
+- Instalação ou etapa inexistente, ou guia despublicado → 404 `NAO_ENCONTRADO`.
 
-- `POST /api/instalacoes/:id/concluir` → 200:
+### `POST /api/instalacoes/:id/concluir`
+
+→ 200:
 
 ```json
 {
@@ -190,30 +234,62 @@ Casos:
 
 Etapa pendente → 409 `ETAPAS_PENDENTES`. Instalação inexistente ou guia despublicado → 404.
 
+### Casos especiais
+
 - **Guia despublicado no meio de uma instalação:** `GET /api/instalacoes/:id` continua respondendo, mas `confirmar` e `concluir` devolvem 404 `NAO_ENCONTRADO`, igual ao guia público.
 - **Instalação já concluída:** `GET` devolve `concluida: true` e a tela mostra a conclusão, com o resumo montado a partir das etapas de `GET /api/guias/:slug`.
 
-**Admin**
+---
 
-- `POST /api/admin/login` com `{ email, senha }` → 200:
+## Admin
+
+### `POST /api/admin/login`
+
+Com `{ email, senha }` → 200:
 
 ```json
 {
   "usuario": {
-    "id": "",
+    "id": 1,
     "nome": "",
     "email": ""
   }
 }
 ```
 
-Corpo inválido → 400; 401 `CREDENCIAIS_INVALIDAS`, igual para e-mail ou senha errados. Para saber se há sessão, o front chama `GET /api/admin/produtos` (401 = ir para o login). Não há endpoint novo.
+- Corpo inválido → 400 `DADOS_INVALIDOS`.
+- E-mail ou senha incorretos → 401 `CREDENCIAIS_INVALIDAS`, com a mesma resposta nos dois casos.
+- No máximo 5 tentativas em 15 minutos por IP → 429 `MUITAS_REQUISICOES`.
+- A sessão é mantida pelo cookie `ecocaixas.sid` (`httpOnly`).
 
-- Em toda rota abaixo: id de produto inválido → 400 `DADOS_INVALIDOS`; inexistente → 404 `NAO_ENCONTRADO`.
-- `GET /api/admin/produtos` → lista com `id, slug, nome, categoria, sistema, carga, statusGuia`.
-- `GET /api/admin/produtos/:id` →
-  - `produto`: `id, slug, nome, categoria, sistema, carga, dnMin, dnMax, entradasMax, medidaInterna, pesoKg, norma, tempoEstimadoMin, motivoRecomendacao, imagem, imagemMapa, pecas, ferramentas, statusGuia` (`pecas` e `ferramentas` já como lista).
-  - `etapas`:
+Para saber se há sessão, o front chama `GET /api/admin/produtos` (401 = ir para o login). Não há endpoint novo.
+
+### `POST /api/admin/logout`
+
+Não exige corpo → 200:
+
+```json
+{
+  "ok": true
+}
+```
+
+A resposta é a mesma quando não existe sessão ativa.
+
+### Regras gerais das rotas de produto
+
+Nas rotas com `:id`: id de produto inválido → 400 `DADOS_INVALIDOS`; inexistente → 404 `NAO_ENCONTRADO`.
+
+### `GET /api/admin/produtos`
+
+Devolve um **array JSON puro**, com `id, slug, nome, categoria, sistema, carga, statusGuia`.
+
+### `GET /api/admin/produtos/:id`
+
+Devolve `{ produto, etapas, faq }`.
+
+- `produto`: `id, slug, nome, categoria, sistema, carga, dnMin, dnMax, entradasMax, medidaInterna, pesoKg, norma, tempoEstimadoMin, motivoRecomendacao, imagem, imagemMapa, pecas, ferramentas, statusGuia` (`pecas` e `ferramentas` já como lista).
+- `etapas`:
 
 ```json
 [
@@ -224,16 +300,14 @@ Corpo inválido → 400; 401 `CREDENCIAIS_INVALIDAS`, igual para e-mail ou senha
     "alerta": null,
     "critica": false,
     "imagem": null,
-    "checklist": [
-      "texto"
-    ]
+    "checklist": ["texto"]
   }
 ]
 ```
 
-Aqui o checklist vem como **lista de textos**, igual ao `PUT`, para o editor devolver sem converter. No guia público ele continua `[ { ordem, texto } ]`.
+Aqui o `checklist` vem como **lista de textos**, igual ao `PUT`, para o editor devolver sem converter. No guia público ele continua `[ { ordem, texto } ]`.
 
-  - `faq`:
+- `faq`:
 
 ```json
 [
@@ -248,7 +322,7 @@ Aqui o checklist vem como **lista de textos**, igual ao `PUT`, para o editor dev
 ]
 ```
 
-- `PUT /api/admin/produtos/:id/etapas` com:
+### `PUT /api/admin/produtos/:id/etapas`
 
 ```json
 {
@@ -259,17 +333,22 @@ Aqui o checklist vem como **lista de textos**, igual ao `PUT`, para o editor dev
       "alerta": null,
       "critica": false,
       "imagem": null,
-      "checklist": [
-        "texto"
-      ]
+      "checklist": ["texto"]
     }
   ]
 }
 ```
 
-→ 200 no mesmo formato do `GET :id` (o editor recarrega com isso). A `ordem` é a posição na lista. **`imagem`: o editor devolve o nome que recebeu** (sem upload, senão a imagem seria perdida). Limites: até 30 etapas, 15 itens por etapa, título 120, texto 4000, alerta 300, item 200. Em rascunho aceita título e texto vazios.
+→ 200 no mesmo formato do `GET :id` (o editor recarrega com isso).
 
-- `PUT /api/admin/produtos/:id/faq` com:
+- A `ordem` é a posição na lista.
+- `titulo`, `texto` e `critica` devem ser enviados. Em rascunho, título e texto podem estar vazios.
+- `alerta`, `imagem` e `checklist` podem ser omitidos (viram `null` ou `[]`). Texto vazio em `alerta` vira `null`.
+- **`imagem`:** o editor devolve o nome que recebeu (sem upload, senão a imagem seria perdida). Somente `[a-z0-9._-]`, até 255 caracteres, sem `/` nem `..`, e sem começar com ponto. `""` é inválido; sem imagem, enviar `null`.
+- **Limites:** até 30 etapas, 15 itens por etapa, título 120, texto 4000, alerta 300, item 200.
+- Lista vazia é aceita e apaga todas as etapas.
+
+### `PUT /api/admin/produtos/:id/faq`
 
 ```json
 {
@@ -285,11 +364,45 @@ Aqui o checklist vem como **lista de textos**, igual ao `PUT`, para o editor dev
 }
 ```
 
-→ 200 no mesmo formato do `GET :id`. O servidor normaliza `palavrasChave` (sem acento, minúsculas, só letras, números e espaço). Até 30 itens.
+→ 200 no mesmo formato do `GET :id`.
 
-- **Editar guia publicado:** `PUT .../etapas` e `PUT .../faq` só funcionam com o guia em `RASCUNHO`. Em guia `PUBLICADO` devolvem 409 `GUIA_PUBLICADO` ("despublique antes de editar"). Ordem das verificações: corpo ou id inválido (400), produto inexistente (404), guia publicado (409).
+- `pergunta`, `palavrasChave` e `resposta` são obrigatórios.
+- `etapaOrdem` e `fonte` podem ser omitidos. Texto vazio em `fonte` vira `null`.
+- `etapaOrdem` não é conferido contra as etapas existentes.
+- O servidor normaliza `palavrasChave` (sem acento, minúsculas, só letras, números e espaço).
+- **Limites:** até 30 itens, pergunta 200, resposta 4000, fonte 100.
+- Lista vazia é aceita e apaga todo o FAQ.
+- Os `id` do FAQ mudam a cada salvamento.
 
-- `POST .../publicar` → 200:
+### Regras de gravação
+
+- Título, texto, alerta, perguntas e respostas têm os espaços das pontas removidos (`trim`).
+- Campos extras são ignorados.
+- **Editar guia publicado:** `PUT .../etapas` e `PUT .../faq` só funcionam com o guia em `RASCUNHO`. Em guia `PUBLICADO`, devolvem 409 `GUIA_PUBLICADO` ("despublique antes de editar").
+- **Ordem das verificações:** corpo ou id inválido (400), produto inexistente (404), guia publicado (409).
+
+### `GET /api/admin/produtos/:id/previa`
+
+Exige sessão (401). Funciona com guia em qualquer status.
+
+→ 200 no mesmo formato de `GET /api/guias/:slug`, acrescido de:
+
+```json
+{
+  "previa": true,
+  "statusGuia": "RASCUNHO"
+}
+```
+
+- O `checklist` vem como `[ { ordem, texto } ]`.
+- Produto sem etapas → 200 com `etapas: []`.
+- Produto inexistente → 404 `NAO_ENCONTRADO`.
+- A resposta usa `Cache-Control: no-store`.
+- A prévia é somente leitura: não cria instalação nem registra pergunta no assistente.
+
+### `POST /api/admin/produtos/:id/publicar`
+
+→ 200:
 
 ```json
 {
@@ -298,7 +411,7 @@ Aqui o checklist vem como **lista de textos**, igual ao `PUT`, para o editor dev
 }
 ```
 
-Exige pelo menos 1 etapa, título e texto de todas preenchidos e etapa crítica com pelo menos 1 item. Falhou: 422:
+Exige pelo menos 1 etapa, título e texto de todas preenchidos e etapa crítica com pelo menos 1 item. Se falhar, devolve 422:
 
 ```json
 {
@@ -312,7 +425,9 @@ Exige pelo menos 1 etapa, título e texto de todas preenchidos e etapa crítica 
 
 Etapa sem imagem não bloqueia e vai em `avisos`. Responde direto no handler, sem mexer no `erros.middleware.ts`. Publicar um guia já publicado devolve 200.
 
-- `POST .../despublicar` → 200:
+### `POST /api/admin/produtos/:id/despublicar`
+
+→ 200:
 
 ```json
 {
@@ -322,19 +437,32 @@ Etapa sem imagem não bloqueia e vai em `avisos`. Responde direto no handler, se
 
 Repetir devolve 200.
 
+### `GET /api/admin/indicadores`
+
+Exige sessão (401). Devolve somente valores agregados, com `Cache-Control: no-store`.
+
+- `cartoes`: `{ produtos, guiasPublicados, instalacoesIniciadas, instalacoesConcluidas, taxaConclusao, perguntas, taxaSemEncaminhamento }`.
+- `porProduto`: `[ { produtoId, slug, nome, iniciadas, concluidas, taxaConclusao } ]`.
+- `paradasPorEtapa`: `[ { produtoId, slug, nome, etapa, titulo, quantidade } ]`, com as instalações não concluídas agrupadas pela etapa atual. `titulo` pode ser `null`.
+- `perguntasPorOrigem`: `{ PADRAO, FAQ, IA, ENCAMINHADA }`, sempre com as 4 chaves.
+- `duvidasFrequentes`: até 5, `[ { faqId, pergunta, produtoSlug, produtoNome, quantidade } ]`, com o texto do FAQ (nunca o digitado).
+- `tempoMedio`: `[ { produtoId, slug, nome, concluidas, mediaMin, estimadoMin } ]`. `estimadoMin` pode ser `null`.
+- As taxas são frações de 0 a 1, com até 4 casas, ou `null` quando o divisor é zero.
+- Sem dados: zeros, `null` nas taxas e listas vazias (nunca erro).
+
 ---
 
-## **Assistente**
+## Assistente
 
 ### `POST /api/assistente/perguntas`
 
-Endpoint responsável por responder dúvidas sobre a montagem, utilizando três camadas de atendimento:
+Responde dúvidas sobre a montagem em três camadas:
 
-1. **PADRAO:** quando a pergunta corresponde a uma pergunta sugerida pelo sistema e contém `faqId`, retorna a resposta fixa daquele FAQ.
-2. **FAQ:** quando o usuário envia texto livre, o servidor compara a pergunta com as palavras-chave cadastradas no FAQ. Se encontrar correspondência, retorna a resposta fixa.
-3. **IA:** se não houver correspondência no FAQ, utiliza `criarProvedorIA()` para consultar o manual do produto e gerar uma resposta.
+1. **PADRAO:** quando a pergunta corresponde a uma pergunta sugerida e contém `faqId`, retorna a resposta fixa daquele FAQ.
+2. **FAQ:** em texto livre, o servidor compara a pergunta com as palavras-chave do FAQ. Se encontrar correspondência, retorna a resposta fixa.
+3. **IA:** sem correspondência no FAQ, usa `criarProvedorIA()` para consultar o manual do produto e gerar uma resposta.
 
-Se nenhuma camada conseguir responder, ou se o provedor de IA apresentar erro, a pergunta é registrada com origem `ENCAMINHADA`. A falha do provedor não deve gerar erro 500.
+Se nenhuma camada responder, ou se o provedor de IA apresentar erro, a pergunta é registrada como `ENCAMINHADA`. A falha do provedor não gera erro 500.
 
 **Requisição:**
 
@@ -347,9 +475,9 @@ Se nenhuma camada conseguir responder, ou se o provedor de IA apresentar erro, a
 }
 ```
 
-- `produtoId`: obrigatório; identifica o produto relacionado à dúvida.
-- `instalacaoId`: opcional; identifica a instalação relacionada à pergunta.
-- `faqId`: opcional; identifica uma pergunta sugerida cadastrada no FAQ.
+- `produtoId`: obrigatório; identifica o produto da dúvida.
+- `instalacaoId`: opcional; identifica a instalação relacionada.
+- `faqId`: opcional; identifica uma pergunta sugerida do FAQ.
 - `pergunta`: texto da dúvida, com limite de 300 caracteres.
 
 **Resposta de sucesso:**
@@ -361,42 +489,32 @@ Se nenhuma camada conseguir responder, ou se o provedor de IA apresentar erro, a
 }
 ```
 
-O campo `origem` pode assumir os seguintes valores:
+| Origem        | Significado                                          |
+| ------------- | ---------------------------------------------------- |
+| `PADRAO`      | Resposta fixa de pergunta sugerida, por `faqId`      |
+| `FAQ`         | Resposta encontrada pelas palavras-chave             |
+| `IA`          | Resposta gerada pelo provedor de IA                  |
+| `ENCAMINHADA` | Não foi possível responder ou o provedor falhou      |
 
-- `PADRAO`: resposta fixa de uma pergunta sugerida, identificada por `faqId`.
-- `FAQ`: resposta encontrada pela comparação das palavras-chave.
-- `IA`: resposta gerada pelo provedor de inteligência artificial.
-- `ENCAMINHADA`: não foi possível responder ou ocorreu falha no provedor.
-
-**Registro das perguntas:**
-
-Toda pergunta recebida deve ser registrada na tabela `perguntas_assistente`, contendo:
+**Registro das perguntas:** toda pergunta válida é registrada em `perguntas_assistente`, com:
 
 - `produto_id`: produto relacionado.
 - `instalacao_id`: instalação relacionada, ou `null`.
-- `faq_id`: FAQ utilizado, ou `null` quando não houver correspondência.
-- `pergunta`: texto enviado pelo usuário, limitado a 300 caracteres.
+- `faq_id`: FAQ utilizado, ou `null` sem correspondência.
+- `pergunta`: texto enviado, com até 300 caracteres.
 - `resposta`: resposta apresentada ao usuário.
-- `origem`: camada responsável pela resposta (`PADRAO`, `FAQ`, `IA` ou `ENCAMINHADA`).
+- `origem`: `PADRAO`, `FAQ`, `IA` ou `ENCAMINHADA`.
 
-**Validações e comportamento:**
+**Validações:**
 
-- Corpo inválido → 400 `DADOS_INVALIDOS`.
-- Pergunta com mais de 300 caracteres → 400 `DADOS_INVALIDOS`.
-- Pergunta sem resposta nas camadas disponíveis → resposta com origem `ENCAMINHADA`.
-- Falha do provedor de IA → resposta com origem `ENCAMINHADA`, sem retornar 500.
-- Toda pergunta deve ser registrada, independentemente da camada utilizada.
+- Corpo inválido ou pergunta com mais de 300 caracteres → 400 `DADOS_INVALIDOS`.
 - O limitador de requisições já existente na rota deve ser mantido.
 
 **Testes obrigatórios:**
 
-- Pergunta respondida pela camada `PADRAO`.
-- Pergunta respondida pela camada `FAQ`.
-- Pergunta respondida pela camada `IA`.
+- Pergunta respondida pelas camadas `PADRAO`, `FAQ` e `IA`.
 - Falha do provedor de IA resulta em `ENCAMINHADA`.
 - Pergunta com 400 caracteres retorna 400 `DADOS_INVALIDOS`.
-- Verificar que cada pergunta foi registrada com a origem correspondente.
+- Cada pergunta registrada com a origem correspondente.
 
 Respeitar o limite de 10 chamadas por arquivo de teste, considerando o limitador de 10 requisições por minuto.
-
----
