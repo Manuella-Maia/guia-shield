@@ -69,6 +69,10 @@ export const bodyFaq = z.object({
   faq: z.array(faqSchema).max(30),
 });
 
+export const idParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+export type IdParams = z.infer<typeof idParamsSchema>;
 export type ParamsIdProduto = z.infer<typeof paramsIdProduto>;
 export type BodyEtapas = z.infer<typeof bodyEtapas>;
 export type BodyFaq = z.infer<typeof bodyFaq>;
