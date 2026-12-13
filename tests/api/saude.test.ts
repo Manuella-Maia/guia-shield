@@ -16,15 +16,11 @@ describe('Esqueleto da API', () => {
     expect(res.body).toEqual({ status: 'ok', banco: 'ok' });
   });
 
-  it('GET /api/produtos responde 501 não existente', async () => {
+  it('GET /api/produtos responde 200', async () => {
     const res = await request(app).get('/api/produtos');
-    expect(res.status).toBe(501);
-    expect(res.body.erro.codigo).toBe('NAO_IMPLEMENTADO');
-  });
 
-  it('GET /api/produtos responde 501 existente', async () => {
-    const res = await request(app).get('/api/produtos');
-    expect(res.status).not.toBe(404);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
   });
 
   it('GET /api/admin/produtos sem sessão responde 401', async () => {
@@ -53,6 +49,7 @@ describe('Esqueleto da API', () => {
       const r = await request(app).post('/api/admin/login').send({});
       expect(r.status).not.toBe(429);
     }
+
     const sexta = await request(app).post('/api/admin/login').send({});
     expect(sexta.status).toBe(429);
     expect(sexta.body.erro.codigo).toBe('MUITAS_REQUISICOES');
