@@ -1,6 +1,46 @@
 // Regras de recomendacao. Frente responsavel: A.
-import * as produtoRepository from '../repositories/produto.repository'
 
+//Imports
+import * as produtoRepository from '../repositories/produto.repository';
+import { recomendacaoSchema } from '../schemas/recomendacaoSchema';
+import { env } from '../config/env';
+import * as z from 'zod';
+
+// TiposS e Interfaces
+//Gera um type com base no schema definido em '../schemas/recomendacaoSchema'
+type DadosRecomendacao = z.infer<typeof recomendacaoSchema>;
+
+interface FiltroRecomendacao {
+  sistema?: string;
+  carga?: string;
+  canos?: number;
+  dn: number | null;
+  categoria?: string;
+  norma?: string;
+}
+
+export interface RespostaRecomendacao {
+  geral: boolean;
+  aviso: string | null;
+  justificativa: string;
+  dn: number | null;
+  produto: {
+    slug: string;
+    nome: string;
+    categoria: string;
+    medidaInterna: string;
+    pesoKg: number;
+    norma: string | null;
+    imagem: string | null;
+    pesoAlto: boolean;
+    guiaPublicado: boolean;
+  } | null;
+  whatsappUrl: string;
+}
+
+
+
+// ROTA GET produtos
 async function listarProdutos() {
   const listaProdutos = await produtoRepository.listar();
 
@@ -22,11 +62,125 @@ async function listarProdutos() {
 }
 
 
+// ROTA POST recomendacoes
 
-
-async function recomendar(entrada: EntradaRecomendacao) {
-  // ...
+function montarWhatsappUrl(mensagem: string): string {
+  return `https://wa.me/${env.WHATSAPP_NUMERO}?text=${encodeURIComponent(mensagem)}`;
 }
+//Como são duas entradas de dados diferentes, aqui transformamos no filtro com base em cada entrada
+function normalizarFiltro(dados: DadosRecomendacao): FiltroRecomendacao {
+  if (dados.modo === 'leigo') {
+    return {
+      sistema: dados.instalar,
+      carga: dados.local,
+      canos: dados.canos,
+      dn: dados.dn ?? null,
+    };
+  }
+
+  return {
+    sistema: dados.sistema,
+    categoria: dados.categoria,
+    norma: dados.norma,
+    dn: dados.dn ?? null,
+  };
+}
+
+
+
+async function recomendar(dados: DadosRecomendacao) {
+  const filtro = normalizarFiltro(dados);
+  const dn = filtro.dn ?? null;
+  const sistema = filtro.sistema?.trim();
+
+  // 1. Sem sistema informado -> recomendação geral
+  if (!sistema) {
+    return {
+      geral: true,
+      aviso: 'Informe o sistema desejado ou fale com nossa equipe para uma indicação sob medida.',
+      justificativa: 'Sistema não informado para filtrar um produto específico.',
+      dn,
+      produto: null,
+      whatsappUrl: montarWhatsappUrl('Olá! Preciso de ajuda para escolher uma caixa Ecocaixas.'),
+    };
+  }
+
+  // 2. Busca no repositório, aplica filtros e desempata por ordem alfabética do nome
+  const produtos = await produtoRepository.listar();
+
+  const compativeis = produtos
+    .filter((produto) => {
+      if (produto.sistema !== sistema) return false;
+      if (filtro.carga && produto.carga !== filtro.carga) return false;
+      if (filtro.canos != null && produto.entradasMax < filtro.canos) return false;
+      if (dn != null && (produto.dnMin > dn || produto.dnMax < dn)) return false;
+      if (filtro.categoria?.trim() && produto.categoria !== filtro.categoria.trim()) return false;
+
+      if (filtro.norma?.trim()) {
+        if (!produto.norma) return false;
+        const buscaNorma = filtro.norma.trim().toLowerCase();
+        if (!produto.norma.toLowerCase().includes(buscaNorma)) return false;
+      }
+
+      return true;
+    })
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+  // 3. Nenhum produto compatível -> recomendação geral
+  if (compativeis.length === 0) {
+    return {
+      geral: true,
+      aviso: 'Nenhum produto específico atendeu a todos os critérios. Fale com nossa equipe para uma indicação sob medida.',
+      justificativa: 'Nenhum produto compatível encontrado para os critérios informados.',
+      dn,
+      produto: null,
+      whatsappUrl: montarWhatsappUrl('Olá! Preciso de ajuda para escolher uma caixa Ecocaixas.'),
+    };
+  }
+
+  // 4. Produto encontrado -> lista apenas os critérios filtrados que bateram
+  const escolhido = compativeis[0];
+  const criterios: string[] = [`sistema ${escolhido.sistema}`];
+
+  if (filtro.carga) {
+    criterios.push(`carga ${escolhido.carga}`);
+  }
+  if (filtro.canos != null) {
+    criterios.push(`${filtro.canos} entrada(s) (suporta até ${escolhido.entradasMax})`);
+  }
+  if (dn != null) {
+    criterios.push(`DN ${dn} mm (faixa ${escolhido.dnMin} a ${escolhido.dnMax} mm)`);
+  }
+  if (filtro.categoria?.trim()) {
+    criterios.push(`categoria ${escolhido.categoria}`);
+  }
+  if (filtro.norma?.trim()) {
+    criterios.push(`norma ${escolhido.norma}`);
+  }
+
+  return {
+    geral: false,
+    aviso: null,
+    justificativa: `Critérios atendidos: ${criterios.join(', ')}.`,
+    dn,
+    produto: {
+      slug: escolhido.slug,
+      nome: escolhido.nome,
+      categoria: escolhido.categoria,
+      medidaInterna: escolhido.medidaInterna,
+      pesoKg: escolhido.pesoKg,
+      norma: escolhido.norma ?? null,
+      imagem: escolhido.imagem ?? null,
+      pesoAlto: escolhido.pesoKg > env.PESO_LIMITE_KG,
+      guiaPublicado: escolhido.statusGuia === 'PUBLICADO',
+    },
+    whatsappUrl: montarWhatsappUrl(`Olá! Tenho interesse no produto ${escolhido.nome}.`),
+  };
+}
+
+
+// ROTA GET produtos/:slug/mapa
+
 
 async function obterMapa(slug: string, dn?: number | null) {
   // ...
