@@ -207,7 +207,7 @@ async function obterMapa(slug: string, dn?: number) {
   // 1. 404 se o slug não existir
   const produto = await produtoRepository.buscarPorSlug(slug);
   if (!produto) {
-    throw new ErroHttp(404, "404", "Produto não encontrado");
+    throw new ErroHttp(404, "NAO_ENCONTRADO", "Recurso não encontrado.");
   }
 
   // 2. Lista vazia (200 OK) se o produto não tiver pontos cadastrados

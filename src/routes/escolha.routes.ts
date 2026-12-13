@@ -7,7 +7,7 @@ import * as recomendacaoService from '../services/recomendacao.service';
 const router = Router();
 
 // Frente A (Guia de Escolha)
-router.get('/produtos', async (_req, res) => {
+router.get('/api/produtos', async (_req, res) => {
     const produtos = await recomendacaoService.listarProdutos();
     res.json(produtos);
 });
