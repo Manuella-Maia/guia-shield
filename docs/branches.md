@@ -304,6 +304,41 @@ Os formatos de JSON, os códigos de erro e as regras de cada endpoint estão em 
 
 ---
 
+## Branches novas (rotas que estavam em 501)
+
+16. `feature/admin-qrcode-api` — até segunda (14/12)
+
+* Pessoa: BD · Dificuldade: baixa · Requisitos: RF21 · Depende de: `feature/admin-publicacao-api`
+* Objetivo: gerar o QR Code do guia publicado.
+* Pode tocar: `src/utils/qrcode.ts`, `src/routes/admin.routes.ts` (só a linha desta rota), `src/services/produtoAdmin.service.ts` (acrescentar no final), `tests/api/admin-qrcode.test.ts` (novo)
+* Não pode tocar: `env.ts` (a validação da `BASE_URL` entra no PR de ajustes iniciais; se não estiver lá, avisar a equipe), as rotas de publicar, despublicar e prévia, e o `package.json` (a biblioteca `qrcode` já está instalada)
+* Entregar: `GET /api/admin/produtos/:id/qrcode`, que devolve a imagem PNG (`Content-Type: image/png`, com `Cache-Control: no-store`). O endereço é **sempre montado no servidor**: `BASE_URL` + `/guia/` + `slug`, com o `slug` lido do banco e validado (`^[a-z0-9-]+$`). A rota recebe só o `id` do produto e **ignora qualquer parâmetro `url`**. Só para guia `PUBLICADO` (rascunho: 409 `GUIA_NAO_PUBLICADO`, código a confirmar no contrato). Produto inexistente: 404. Com `?baixar=1`, acrescenta `Content-Disposition: attachment; filename="qr-<slug>.png"`. O endereço gerado só pode ser `http` ou `https`. Função do `qrcode.ts` separada, que recebe o `slug` e devolve o endereço, para ser testada sem banco.
+* Teste: sem sessão (401); guia publicado (200, `image/png`, corpo começando com a assinatura de PNG); rascunho (409); produto inexistente (404); a função devolve exatamente `BASE_URL/guia/<slug>`; slug inválido é recusado; `?url=http://outro.com` não altera o resultado.
+* Pronto quando: o QR gerado, lido com um celular, abre `/guia/<slug>` do ambiente de teste (teste manual, anexar o print no PR).
+
+17. `feature/admin-previa-api` — até segunda (14/12)
+
+* Pessoa: BE · Dificuldade: baixa · Requisitos: RF20 · Depende de: `feature/montagem-api` e `feature/admin-login-api`
+* Objetivo: pré-visualizar o guia, inclusive em rascunho, antes de publicar.
+* Pode tocar: `src/routes/admin.routes.ts` (só a linha desta rota), `src/services/produtoAdmin.service.ts` (acrescentar no final), `tests/api/admin-previa.test.ts` (novo)
+* Não pode tocar: `instalacao.service.ts` e `montagem.routes.ts` (só reutilizar o `montarGuia`), as rotas de publicar, despublicar e QR Code
+* Entregar: `GET /api/admin/produtos/:id/previa`, com o **mesmo formato** de `GET /api/guias/:slug` (reutiliza o `montarGuia`), para qualquer status do guia, mais os campos `previa: true` e `statusGuia`. Exige sessão. **Não cria instalação nem registra pergunta.** Produto sem etapas devolve `etapas: []` (200). Produto inexistente: 404. A rota pública continua devolvendo 404 para rascunho.
+* Teste: sem sessão (401); rascunho com etapas (200, mesmo formato do guia público); guia publicado (200); produto sem etapas (200, lista vazia); produto inexistente (404); o número de linhas em `instalacoes` e em `perguntas_assistente` não muda depois da chamada; `GET /api/guias/:slug` do mesmo rascunho continua 404.
+* Pronto quando: o JSON da prévia tem os mesmos campos do contrato do guia público, e a tela do cliente consegue abri-lo no modo prévia sem alteração de formato.
+
+18. `feature/admin-indicadores-api` — até terça, 12h (antes do congelamento)
+
+* Pessoa: BD · Dificuldade: média · Requisitos: RF22 (opcional) · Depende de: `feature/db-repositorios-montagem`, `feature/admin-login-api` e `docs/contratos-e-helper-testes` (com o formato do JSON de indicadores acrescentado pela AP)
+* Objetivo: números agregados para o painel da Central.
+* Pode tocar: `src/routes/admin.routes.ts` (só a linha desta rota), `src/services/painel.service.ts`, `src/repositories/indicadores.repository.ts` (novo, só leitura), `tests/api/admin-indicadores.test.ts` (novo)
+* Não pode tocar: `schema.sql` e os outros repositórios (se faltar algo, pedir a quem é dono)
+* Entregar: `GET /api/admin/indicadores`, com sessão obrigatória e só valores agregados. Conteúdo: `cartoes` (produtos, guias publicados, instalações iniciadas e concluídas, `taxaConclusao`, perguntas, `taxaSemEncaminhamento`), `porProduto`, `paradasPorEtapa` (instalações não concluídas agrupadas pela etapa atual, com o título), `perguntasPorOrigem`, `duvidasFrequentes` (top 5, usando o texto do **FAQ**, e não o texto digitado pelo usuário) e `tempoMedio` (médio do início à conclusão × estimado). `porDia` e `pendencias` só se sobrar tempo. As taxas são frações de 0 a 1, ou `null` quando o divisor for zero. As perguntas encaminhadas aparecem **só como número**. Sem dados, devolve zeros e listas vazias (nunca erro). As consultas testadas ficam em `docs/contratos.md`.
+* Teste: sem sessão (401); com dados do helper (2 instalações, 1 concluída e 1 parada na etapa 2; 2 perguntas de FAQ e 1 encaminhada) conferir cada número; banco vazio (`taxaConclusao: null`, listas vazias); o texto digitado livremente não aparece na resposta.
+* Pronto quando: os números batem com os dados criados pelo helper e o front-end consegue exibi-los sem tratar divisão por zero.
+
+
+---
+
 ## Ordem de integração
 
 ```text

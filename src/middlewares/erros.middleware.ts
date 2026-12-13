@@ -6,6 +6,7 @@ export class ErroHttp extends Error {
     public readonly status: number,
     public readonly codigo: string,
     mensagem: string,
+    public readonly pendencias?: string[],
   ) {
     super(mensagem);
     this.name = 'ErroHttp';
@@ -25,8 +26,14 @@ export function naoImplementado(frente: string): RequestHandler {
 }
 
 export const tratadorDeErros: ErrorRequestHandler = (err, _req, res, _next) => {
-  if (err instanceof ErroHttp) {
-    res.status(err.status).json({ erro: { codigo: err.codigo, mensagem: err.message } });
+    if (err instanceof ErroHttp) {
+      res.status(err.status).json({
+        erro: {
+          codigo: err.codigo,
+          mensagem: err.message,
+          ...(err.pendencias ? { pendencias: err.pendencias } : {}),
+        },
+      });
     return;
   }
 

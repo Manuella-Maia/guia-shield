@@ -9,6 +9,7 @@ import {
 } from '../repositories/etapa.repository';
 import { listarFaq, substituirFaq, type FaqEntrada } from '../repositories/faq.repository';
 import * as produtos from '../repositories/produto.repository';
+import type { GuiaPublico } from './instalacao.service';
 
 export interface ProdutoResumoAdmin {
   id: number;
@@ -163,7 +164,6 @@ export async function gravarFaq(id: number, faq: FaqEntrada[]): Promise<DetalheA
 }
 
 
-
 export async function publicarGuia(id: number) {
   const produto = await produtos.buscarPorId(id);
 
@@ -200,11 +200,12 @@ export async function publicarGuia(id: number) {
     }
   }
 
-  if (pendencias.length > 0) {
+    if (pendencias.length > 0) {
     throw new ErroHttp(
       422,
       'GUIA_INCOMPLETO',
-      `O guia possui pendências e não pode ser publicado: ${pendencias}`
+      'O guia possui pendências e não pode ser publicado.',
+      pendencias,
     );
   }
 
@@ -212,7 +213,7 @@ export async function publicarGuia(id: number) {
 
   return {
     statusGuia: 'PUBLICADO' as const,
-    avisos
+    avisos,
   };
 }
 
@@ -227,5 +228,50 @@ export async function despublicarGuia(id: number) {
 
   return {
     statusGuia: 'RASCUNHO' as const,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Prévia do guia (branch feature/admin-previa-api).
+// Mesmo formato do guia público (GET /api/guias/:slug), mas para QUALQUER status,
+// inclusive rascunho. Só leitura: não cria instalação nem registra pergunta.
+// ---------------------------------------------------------------------------
+
+export interface PreviaGuia extends GuiaPublico {
+  previa: true;
+  statusGuia: Produto['statusGuia'];
+}
+
+// Não reutiliza montarGuia() porque ele recusa rascunho (404), e isso é a regra do guia público.
+// Se o formato do guia público mudar, o tipo GuiaPublico acusa erro de compilação aqui.
+export async function montarPrevia(id: number): Promise<PreviaGuia> {
+  const produto = await exigirProduto(id);
+  const etapas = await listarEtapasComChecklist(produto.id);
+
+  return {
+    produto: {
+      slug: produto.slug,
+      nome: produto.nome,
+      norma: produto.norma,
+      pesoKg: produto.pesoKg,
+      tempoEstimadoMin: produto.tempoEstimadoMin,
+      imagem: produto.imagem,
+    },
+    pecas: lerLista(produto.pecas),
+    ferramentas: lerLista(produto.ferramentas),
+    etapas: etapas.map((e) => ({
+      ordem: e.ordem,
+      titulo: e.titulo,
+      texto: e.texto,
+      alerta: e.alerta,
+      critica: e.critica,
+      imagem: e.imagem,
+      checklist: e.checklist.map((c) => ({
+        ordem: c.ordem,
+        texto: c.texto,
+      })),
+    })),
+    previa: true,
+    statusGuia: produto.statusGuia,
   };
 }

@@ -1,3 +1,4 @@
+
 // Testes de publicação e despublicação de guias (branch feature/admin-publicacao-api).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
@@ -10,26 +11,24 @@ import {
   limparDados,
 } from './helpers/dados';
 
+const app = criarApp();
+
 describe('API Admin - Publicação e Despublicação de Guias', () => {
-  const agente = request.agent(criarApp);
+  const agente = request.agent(app);
 
   beforeAll(async () => {
     await limparDados();
 
     const email = 'admin.publicacao@ecocaixas.test';
     const senha = 'SenhaForte123!';
+
     await criarUsuarioDeTeste(email, senha);
 
-    // Faz login uma única vez para não acionar o limitador (máx. 5 por arquivo)
     const login = await agente
       .post('/api/admin/login')
       .send({ email, senha });
 
     expect(login.status).toBe(200);
-  });
-
-  afterAll(async () => {
-    await limparDados();
   });
 
   it('recusa publicar e despublicar sem sessão administrativa (401)', async () => {
@@ -38,10 +37,11 @@ describe('API Admin - Publicação e Despublicação de Guias', () => {
       statusGuia: 'RASCUNHO',
     });
 
-    const resPublicar = await request(criarApp).post(
+    const resPublicar = await request(app).post(
       `/api/admin/produtos/${produto.id}/publicar`,
     );
-    const resDespublicar = await request(criarApp).post(
+
+    const resDespublicar = await request(app).post(
       `/api/admin/produtos/${produto.id}/despublicar`,
     );
 
@@ -74,6 +74,11 @@ describe('API Admin - Publicação e Despublicação de Guias', () => {
       `/api/admin/produtos/${produto.id}/publicar`,
     );
 
+    console.log(
+      'ERRO PUBLICAÇÃO SEM ETAPAS:',
+      JSON.stringify(resposta.body, null, 2),
+    );
+
     expect(resposta.status).toBe(422);
     expect(resposta.body.erro.codigo).toBe('GUIA_INCOMPLETO');
     expect(Array.isArray(resposta.body.erro.pendencias)).toBe(true);
@@ -104,6 +109,11 @@ describe('API Admin - Publicação e Despublicação de Guias', () => {
       `/api/admin/produtos/${produto.id}/publicar`,
     );
 
+    console.log(
+      'ERRO ETAPA CRÍTICA:',
+      JSON.stringify(resposta.body, null, 2),
+    );
+
     expect(resposta.status).toBe(422);
     expect(resposta.body.erro.codigo).toBe('GUIA_INCOMPLETO');
     expect(Array.isArray(resposta.body.erro.pendencias)).toBe(true);
@@ -125,7 +135,7 @@ describe('API Admin - Publicação e Despublicação de Guias', () => {
         texto: 'Nivele o fundo da escavação com camada de areia.',
         alerta: null,
         critica: false,
-        imagem: null, // deve gerar aviso, sem bloquear a publicação
+        imagem: null,
         checklist: ['Base nivelada'],
       },
       {
