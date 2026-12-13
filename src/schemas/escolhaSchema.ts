@@ -18,3 +18,11 @@ export const recomendacaoSchema = z.discriminatedUnion('modo', [
     observacoes: z.string().optional(),
   }),
 ]);
+
+export const mapaParamsSchema = z.object({
+  slug: z.string().trim().min(1, 'Slug obrigatório'),
+});
+
+export const mapaQuerySchema = z.object({
+  dn: z.enum(['50', '75', '100', '150']).optional(),
+});
