@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { exigirAdmin } from '../middlewares/autenticacao.middleware';
 import { naoImplementado } from '../middlewares/erros.middleware';
 import { validar } from '../middlewares/validacao.middleware';
+import { obterIndicadores } from '../services/painel.service';
 import {
   bodyEtapas,
   bodyFaq,
@@ -74,6 +75,7 @@ router.put('/api/admin/produtos/:id', naoImplementado('C'));
 router.post('/api/admin/uploads/imagem', naoImplementado('C'));
 router.post('/api/admin/produtos/:id/manual', naoImplementado('C'));
 router.post('/api/admin/produtos/:id/rascunho-ia', naoImplementado('C'));
+
 router.post('/api/admin/produtos/:id/publicar', validar({params: idParamsSchema}), async (_req,res)=>{
   const resultado = await publicarGuia(Number(_req.params.id));
   res.json(resultado);
@@ -82,8 +84,14 @@ router.post('/api/admin/produtos/:id/despublicar', validar({params: idParamsSche
   const resultado = await despublicarGuia(Number(_req.params.id));
   res.json(resultado);
 });
+
+
 router.get('/api/admin/produtos/:id/qrcode', naoImplementado('C'));
 
-router.get('/api/admin/indicadores', naoImplementado('C'));
+// Indicadores do painel: só números agregados (feature/admin-indicadores-api)
+router.get('/api/admin/indicadores', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await obterIndicadores());
+});
 
 export default router;
