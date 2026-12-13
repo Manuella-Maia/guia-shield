@@ -15,6 +15,7 @@ import {
   gravarFaq,
   listarProdutosAdmin,
   obterProdutoAdmin,
+  montarPrevia
 } from '../services/produtoAdmin.service';
 
 const router = Router();
@@ -58,6 +59,13 @@ router.put(
   },
 );
 
+// Prévia do guia, inclusive em rascunho (feature/admin-previa-api)
+router.get('/api/admin/produtos/:id/previa', validar({ params: paramsIdProduto }), async (req, res) => {
+  const { id } = req.params as unknown as ParamsIdProduto;
+  res.set('Cache-Control', 'no-store'); // rascunho não deve ficar guardado em cache
+  res.json(await montarPrevia(id));
+});
+
 // >>> Continuam em 501 (outras branches ou depois de terça)
 router.put('/api/admin/produtos/:id', naoImplementado('C'));
 router.post('/api/admin/uploads/imagem', naoImplementado('C'));
@@ -66,7 +74,7 @@ router.post('/api/admin/produtos/:id/rascunho-ia', naoImplementado('C'));
 router.post('/api/admin/produtos/:id/publicar', naoImplementado('C'));
 router.post('/api/admin/produtos/:id/despublicar', naoImplementado('C'));
 router.get('/api/admin/produtos/:id/qrcode', naoImplementado('C'));
-router.get('/api/admin/produtos/:id/previa', naoImplementado('C'));
+
 router.get('/api/admin/indicadores', naoImplementado('C'));
 
 export default router;
