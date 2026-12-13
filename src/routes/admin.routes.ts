@@ -1,20 +1,65 @@
 import { Router } from 'express';
 import { exigirAdmin } from '../middlewares/autenticacao.middleware';
 import { naoImplementado } from '../middlewares/erros.middleware';
+import { validar } from '../middlewares/validacao.middleware';
+import {
+  bodyEtapas,
+  bodyFaq,
+  paramsIdProduto,
+  type BodyEtapas,
+  type BodyFaq,
+  type ParamsIdProduto,
+} from '../schemas/admin.schema';
+import {
+  gravarEtapas,
+  gravarFaq,
+  listarProdutosAdmin,
+  obterProdutoAdmin,
+} from '../services/produtoAdmin.service';
 
 const router = Router();
 
-// Tudo em /api/admin/* exige login (antes dos handlers 501).
+// Tudo em /api/admin/* exige login (antes dos handlers abaixo, então 401 vem antes de 400).
 // Este router é registrado DEPOIS do auth.routes, então login/logout não passam por aqui.
 router.use('/api/admin', exigirAdmin);
 
-// Frente C (Central Administrativa)
-// router.get('/api/admin/produtos', naoImplementado('C')); NÃO IMPLEMENTAR 
-router.get('/api/admin/produtos/:id', naoImplementado('C'));
-router.post('/api/admin/produtos', naoImplementado('C'));
+// ---------------------------------------------------------------------------
+// Central Administrativa (Frente C): leitura de produto e gravação de etapas e FAQ
+// Fluxo: rota -> exigirAdmin -> validar(schema) -> handler -> serviço
+// ---------------------------------------------------------------------------
+
+// >>> Rotas desta branch (feature/admin-guia-api)
+router.get('/api/admin/produtos', async (_req, res) => {
+  res.json(await listarProdutosAdmin());
+});
+
+router.get('/api/admin/produtos/:id', validar({ params: paramsIdProduto }), async (req, res) => {
+  const { id } = req.params as unknown as ParamsIdProduto;
+  res.json(await obterProdutoAdmin(id));
+});
+
+router.put(
+  '/api/admin/produtos/:id/etapas',
+  validar({ params: paramsIdProduto, body: bodyEtapas }),
+  async (req, res) => {
+    const { id } = req.params as unknown as ParamsIdProduto;
+    const { etapas } = req.body as BodyEtapas;
+    res.json(await gravarEtapas(id, etapas));
+  },
+);
+
+router.put(
+  '/api/admin/produtos/:id/faq',
+  validar({ params: paramsIdProduto, body: bodyFaq }),
+  async (req, res) => {
+    const { id } = req.params as unknown as ParamsIdProduto;
+    const { faq } = req.body as BodyFaq;
+    res.json(await gravarFaq(id, faq));
+  },
+);
+
+// >>> Continuam em 501 (outras branches ou depois de terça)
 router.put('/api/admin/produtos/:id', naoImplementado('C'));
-router.put('/api/admin/produtos/:id/etapas', naoImplementado('C'));
-router.put('/api/admin/produtos/:id/faq', naoImplementado('C'));
 router.post('/api/admin/uploads/imagem', naoImplementado('C'));
 router.post('/api/admin/produtos/:id/manual', naoImplementado('C'));
 router.post('/api/admin/produtos/:id/rascunho-ia', naoImplementado('C'));
