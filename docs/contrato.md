@@ -323,3 +323,80 @@ Etapa sem imagem não bloqueia e vai em `avisos`. Responde direto no handler, se
 Repetir devolve 200.
 
 ---
+
+## **Assistente**
+
+### `POST /api/assistente/perguntas`
+
+Endpoint responsável por responder dúvidas sobre a montagem, utilizando três camadas de atendimento:
+
+1. **PADRAO:** quando a pergunta corresponde a uma pergunta sugerida pelo sistema e contém `faqId`, retorna a resposta fixa daquele FAQ.
+2. **FAQ:** quando o usuário envia texto livre, o servidor compara a pergunta com as palavras-chave cadastradas no FAQ. Se encontrar correspondência, retorna a resposta fixa.
+3. **IA:** se não houver correspondência no FAQ, utiliza `criarProvedorIA()` para consultar o manual do produto e gerar uma resposta.
+
+Se nenhuma camada conseguir responder, ou se o provedor de IA apresentar erro, a pergunta é registrada com origem `ENCAMINHADA`. A falha do provedor não deve gerar erro 500.
+
+**Requisição:**
+
+```json
+{
+  "produtoId": 1,
+  "instalacaoId": "uuid-opcional",
+  "faqId": 1,
+  "pergunta": "Como faço para encaixar o tubo?"
+}
+```
+
+- `produtoId`: obrigatório; identifica o produto relacionado à dúvida.
+- `instalacaoId`: opcional; identifica a instalação relacionada à pergunta.
+- `faqId`: opcional; identifica uma pergunta sugerida cadastrada no FAQ.
+- `pergunta`: texto da dúvida, com limite de 300 caracteres.
+
+**Resposta de sucesso:**
+
+```json
+{
+  "resposta": "Texto da resposta.",
+  "origem": "PADRAO"
+}
+```
+
+O campo `origem` pode assumir os seguintes valores:
+
+- `PADRAO`: resposta fixa de uma pergunta sugerida, identificada por `faqId`.
+- `FAQ`: resposta encontrada pela comparação das palavras-chave.
+- `IA`: resposta gerada pelo provedor de inteligência artificial.
+- `ENCAMINHADA`: não foi possível responder ou ocorreu falha no provedor.
+
+**Registro das perguntas:**
+
+Toda pergunta recebida deve ser registrada na tabela `perguntas_assistente`, contendo:
+
+- `produto_id`: produto relacionado.
+- `instalacao_id`: instalação relacionada, ou `null`.
+- `faq_id`: FAQ utilizado, ou `null` quando não houver correspondência.
+- `pergunta`: texto enviado pelo usuário, limitado a 300 caracteres.
+- `resposta`: resposta apresentada ao usuário.
+- `origem`: camada responsável pela resposta (`PADRAO`, `FAQ`, `IA` ou `ENCAMINHADA`).
+
+**Validações e comportamento:**
+
+- Corpo inválido → 400 `DADOS_INVALIDOS`.
+- Pergunta com mais de 300 caracteres → 400 `DADOS_INVALIDOS`.
+- Pergunta sem resposta nas camadas disponíveis → resposta com origem `ENCAMINHADA`.
+- Falha do provedor de IA → resposta com origem `ENCAMINHADA`, sem retornar 500.
+- Toda pergunta deve ser registrada, independentemente da camada utilizada.
+- O limitador de requisições já existente na rota deve ser mantido.
+
+**Testes obrigatórios:**
+
+- Pergunta respondida pela camada `PADRAO`.
+- Pergunta respondida pela camada `FAQ`.
+- Pergunta respondida pela camada `IA`.
+- Falha do provedor de IA resulta em `ENCAMINHADA`.
+- Pergunta com 400 caracteres retorna 400 `DADOS_INVALIDOS`.
+- Verificar que cada pergunta foi registrada com a origem correspondente.
+
+Respeitar o limite de 10 chamadas por arquivo de teste, considerando o limitador de 10 requisições por minuto.
+
+---
