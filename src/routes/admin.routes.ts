@@ -9,13 +9,16 @@ import {
   type BodyEtapas,
   type BodyFaq,
   type ParamsIdProduto,
+  idParamsSchema
 } from '../schemas/admin.schema';
 import {
   gravarEtapas,
   gravarFaq,
   listarProdutosAdmin,
   obterProdutoAdmin,
-  montarPrevia
+  montarPrevia,
+  publicarGuia,
+  despublicarGuia
 } from '../services/produtoAdmin.service';
 
 const router = Router();
@@ -71,8 +74,14 @@ router.put('/api/admin/produtos/:id', naoImplementado('C'));
 router.post('/api/admin/uploads/imagem', naoImplementado('C'));
 router.post('/api/admin/produtos/:id/manual', naoImplementado('C'));
 router.post('/api/admin/produtos/:id/rascunho-ia', naoImplementado('C'));
-router.post('/api/admin/produtos/:id/publicar', naoImplementado('C'));
-router.post('/api/admin/produtos/:id/despublicar', naoImplementado('C'));
+router.post('/api/admin/produtos/:id/publicar', validar({params: idParamsSchema}), async (_req,res)=>{
+  const resultado = await publicarGuia(Number(_req.params.id));
+  res.json(resultado);
+} );
+router.post('/api/admin/produtos/:id/despublicar', validar({params: idParamsSchema}), async (_req,res)=>{
+  const resultado = await despublicarGuia(Number(_req.params.id));
+  res.json(resultado);
+});
 router.get('/api/admin/produtos/:id/qrcode', naoImplementado('C'));
 
 router.get('/api/admin/indicadores', naoImplementado('C'));

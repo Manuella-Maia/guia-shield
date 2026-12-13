@@ -163,6 +163,74 @@ export async function gravarFaq(id: number, faq: FaqEntrada[]): Promise<DetalheA
   return montarDetalhe(produto);
 }
 
+
+export async function publicarGuia(id: number) {
+  const produto = await produtos.buscarPorId(id);
+
+  if (!produto) {
+    throw new ErroHttp(404, 'NAO_ENCONTRADO', 'Produto não encontrado.');
+  }
+
+  const etapas = await listarEtapasComChecklist(id);
+
+  const pendencias: string[] = [];
+  const avisos: string[] = [];
+
+  if (etapas.length === 0) {
+    pendencias.push('O guia precisa ter ao menos uma etapa cadastrada.');
+  }
+
+  for (const etapa of etapas) {
+    if (!etapa.titulo.trim()) {
+      pendencias.push(`Etapa ${etapa.ordem}: título obrigatório.`);
+    }
+
+    if (!etapa.texto.trim()) {
+      pendencias.push(`Etapa ${etapa.ordem}: texto obrigatório.`);
+    }
+
+    if (etapa.critica && etapa.checklist.length === 0) {
+      pendencias.push(
+        `Etapa ${etapa.ordem}: etapa crítica exige ao menos um item no checklist.`,
+      );
+    }
+
+    if (!etapa.imagem) {
+      avisos.push(`Etapa ${etapa.ordem} está sem imagem.`);
+    }
+  }
+
+    if (pendencias.length > 0) {
+    throw new ErroHttp(
+      422,
+      'GUIA_INCOMPLETO',
+      'O guia possui pendências e não pode ser publicado.',
+      pendencias,
+    );
+  }
+
+  await produtos.atualizarStatusGuia(id, 'PUBLICADO');
+
+  return {
+    statusGuia: 'PUBLICADO' as const,
+    avisos,
+  };
+}
+
+export async function despublicarGuia(id: number) {
+  const produto = await produtos.buscarPorId(id);
+
+  if (!produto) {
+    throw new ErroHttp(404, 'NAO_ENCONTRADO', 'Produto não encontrado.');
+  }
+
+  await produtos.atualizarStatusGuia(id, 'RASCUNHO');
+
+  return {
+    statusGuia: 'RASCUNHO' as const,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Prévia do guia (branch feature/admin-previa-api).
 // Mesmo formato do guia público (GET /api/guias/:slug), mas para QUALQUER status,
@@ -198,7 +266,10 @@ export async function montarPrevia(id: number): Promise<PreviaGuia> {
       alerta: e.alerta,
       critica: e.critica,
       imagem: e.imagem,
-      checklist: e.checklist.map((c) => ({ ordem: c.ordem, texto: c.texto })), // objetos, como no guia público
+      checklist: e.checklist.map((c) => ({
+        ordem: c.ordem,
+        texto: c.texto,
+      })),
     })),
     previa: true,
     statusGuia: produto.statusGuia,

@@ -3,10 +3,10 @@
 //Imports
 import * as produtoRepository from '../repositories/produto.repository';
 import * as mapaRepository from '../repositories/mapa.repository';
-import { recomendacaoSchema } from '../schemas/escolhaSchema';
+import { recomendacaoSchema } from '../schemas/escolha.schema';
 import { env } from '../config/env';
 import * as z from 'zod';
-import {ErroHttp} from '../middlewares/erros.middleware'
+import { ErroHttp } from '../middlewares/erros.middleware'
 
 // Tipos e Interfaces
 //Gera um type com base no schema definido em '../schemas/recomendacaoSchema'
@@ -41,18 +41,18 @@ export interface RespostaRecomendacao {
 }
 
 interface PontoMapaResposta {
-  numero: number;
-  x: number;
-  y: number;
-  nome: string;
-  medida: string;
-  encaixe: string;
-  dica: string;
+    numero: number;
+    x: number;
+    y: number;
+    nome: string;
+    medida: string;
+    encaixe: string;
+    dica: string;
 }
 
 interface RespostaMapa {
-  pontos: PontoMapaResposta[];
-}   
+    pontos: PontoMapaResposta[];
+}
 
 
 
@@ -200,36 +200,36 @@ async function recomendar(dados: DadosRecomendacao) {
 
 
 function substituirTubo(texto: string, valorTubo: string): string {
-  return texto.replaceAll('{tubo}', valorTubo);
+    return texto.replaceAll('{tubo}', valorTubo);
 }
 
 async function obterMapa(slug: string, dn?: number) {
-  // 1. 404 se o slug não existir
-  const produto = await produtoRepository.buscarPorSlug(slug);
-  if (!produto) {
-    throw new ErroHttp(404, "NAO_ENCONTRADO", "Recurso não encontrado.");
-  }
+    // 1. 404 se o slug não existir
+    const produto = await produtoRepository.buscarPorSlug(slug);
+    if (!produto) {
+        throw new ErroHttp(404, "NAO_ENCONTRADO", "Recurso não encontrado.");
+    }
 
-  // 2. Lista vazia (200 OK) se o produto não tiver pontos cadastrados
-  const pontosBanco = await mapaRepository.listarPontos(produto.id);
-  if (pontosBanco.length === 0) {
-    return { pontos: [] };
-  }
+    // 2. Lista vazia (200 OK) se o produto não tiver pontos cadastrados
+    const pontosBanco = await mapaRepository.listarPontos(produto.id);
+    if (pontosBanco.length === 0) {
+        return { pontos: [] };
+    }
 
-  // 3. Troca {tubo} e devolve apenas os 7 campos do contrato
-  const textoTubo = dn != null ? `Ø ${dn} mm` : 'conforme o tubo';
+    // 3. Troca {tubo} e devolve apenas os 7 campos do contrato
+    const textoTubo = dn != null ? `Ø ${dn} mm` : 'conforme o tubo';
 
-  const pontos = pontosBanco.map((ponto) => ({
-    numero: ponto.numero,
-    x: ponto.x,
-    y: ponto.y,
-    nome: substituirTubo(ponto.nome, textoTubo),
-    medida: substituirTubo(ponto.medida, textoTubo),
-    encaixe: substituirTubo(ponto.encaixe, textoTubo),
-    dica: ponto.dica ? substituirTubo(ponto.dica, textoTubo) : '',
-  }));
+    const pontos = pontosBanco.map((ponto) => ({
+        numero: ponto.numero,
+        x: ponto.x,
+        y: ponto.y,
+        nome: substituirTubo(ponto.nome, textoTubo),
+        medida: substituirTubo(ponto.medida, textoTubo),
+        encaixe: substituirTubo(ponto.encaixe, textoTubo),
+        dica: ponto.dica ? substituirTubo(ponto.dica, textoTubo) : '',
+    }));
 
-  return { pontos };
+    return { pontos };
 }
 export {
     listarProdutos,
