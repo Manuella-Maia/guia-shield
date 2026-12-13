@@ -3,6 +3,7 @@ import { exigirAdmin } from '../middlewares/autenticacao.middleware';
 import { naoImplementado } from '../middlewares/erros.middleware';
 import { validar } from '../middlewares/validacao.middleware';
 import { obterIndicadores } from '../services/painel.service';
+import { queryQrCode, type QueryQrCode } from '../schemas/qrcode.schema';
 import {
   bodyEtapas,
   bodyFaq,
@@ -19,7 +20,8 @@ import {
   obterProdutoAdmin,
   montarPrevia,
   publicarGuia,
-  despublicarGuia
+  despublicarGuia,
+  gerarQrCodeDoGuia
 } from '../services/produtoAdmin.service';
 
 const router = Router();
@@ -85,8 +87,22 @@ router.post('/api/admin/produtos/:id/despublicar', validar({params: idParamsSche
   res.json(resultado);
 });
 
+// QR Code do guia publicado (feature/admin-qrcode-api)
+router.get(
+  '/api/admin/produtos/:id/qrcode',
+  validar({ params: paramsIdProduto, query: queryQrCode }),
+  async (req, res) => {
+    const { id } = req.params as unknown as ParamsIdProduto;
+    const { baixar } = req.query as unknown as QueryQrCode;
+    const { png, slug } = await gerarQrCodeDoGuia(id);
 
-router.get('/api/admin/produtos/:id/qrcode', naoImplementado('C'));
+    res.set('Content-Type', 'image/png');
+    res.set('Cache-Control', 'no-store');
+    // O slug só tem [a-z0-9-], então é seguro dentro do nome do arquivo
+    if (baixar === '1') res.set('Content-Disposition', `attachment; filename="qr-${slug}.png"`);
+    res.send(png);
+  },
+);
 
 // Indicadores do painel: só números agregados (feature/admin-indicadores-api)
 router.get('/api/admin/indicadores', async (_req, res) => {
