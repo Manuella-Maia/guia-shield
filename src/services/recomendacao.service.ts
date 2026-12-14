@@ -1,15 +1,15 @@
+
 // Regras de recomendacao. Frente responsavel: A.
 
-//Imports
+// Imports
 import * as produtoRepository from '../repositories/produto.repository';
 import * as mapaRepository from '../repositories/mapa.repository';
 import { recomendacaoSchema } from '../schemas/escolha.schema';
 import { env } from '../config/env';
 import * as z from 'zod';
-import { ErroHttp } from '../middlewares/erros.middleware'
+import { ErroHttp } from '../middlewares/erros.middleware';
 
 // Tipos e Interfaces
-//Gera um type com base no schema definido em '../schemas/recomendacaoSchema'
 type DadosRecomendacao = z.infer<typeof recomendacaoSchema>;
 
 interface FiltroRecomendacao {
@@ -54,9 +54,6 @@ interface RespostaMapa {
     pontos: PontoMapaResposta[];
 }
 
-
-
-
 // ROTA GET produtos
 async function listarProdutos() {
     const listaProdutos = await produtoRepository.listar();
@@ -78,13 +75,13 @@ async function listarProdutos() {
     }));
 }
 
-
 // ROTA POST recomendacoes
 
 function montarWhatsappUrl(mensagem: string): string {
     return `https://wa.me/${env.WHATSAPP_NUMERO}?text=${encodeURIComponent(mensagem)}`;
 }
-//Como são duas entradas de dados diferentes, aqui transformamos no filtro com base em cada entrada
+
+// Normaliza os dados recebidos conforme o modo de recomendação
 function normalizarFiltro(dados: DadosRecomendacao): FiltroRecomendacao {
     if (dados.modo === 'leigo') {
         return {
@@ -103,8 +100,6 @@ function normalizarFiltro(dados: DadosRecomendacao): FiltroRecomendacao {
     };
 }
 
-
-
 async function recomendar(dados: DadosRecomendacao) {
     const filtro = normalizarFiltro(dados);
     const dn = filtro.dn ?? null;
@@ -118,25 +113,58 @@ async function recomendar(dados: DadosRecomendacao) {
             justificativa: 'Sistema não informado para filtrar um produto específico.',
             dn,
             produto: null,
-            whatsappUrl: montarWhatsappUrl('Olá! Preciso de ajuda para escolher uma caixa Ecocaixas.'),
+            whatsappUrl: montarWhatsappUrl(
+                'Olá! Preciso de ajuda para escolher uma caixa Ecocaixas.'
+            ),
         };
     }
 
-    // 2. Busca no repositório, aplica filtros e desempata por ordem alfabética do nome
+    // 2. Busca no repositório, aplica filtros e desempata por ordem alfabética
     const produtos = await produtoRepository.listar();
 
     const compativeis = produtos
         .filter((produto) => {
+            // Sistema: comparação exata
             if (produto.sistema !== sistema) return false;
-            if (filtro.carga && produto.carga !== filtro.carga) return false;
-            if (filtro.canos != null && produto.entradasMax < filtro.canos) return false;
-            if (dn != null && (produto.dnMin > dn || produto.dnMax < dn)) return false;
-            if (filtro.categoria?.trim() && produto.categoria !== filtro.categoria.trim()) return false;
 
+            // Carga: comparação exata
+            if (filtro.carga && produto.carga !== filtro.carga) return false;
+
+            // Entradas: valida somente quando existe limite cadastrado
+            if (
+                filtro.canos != null &&
+                produto.entradasMax > 0 &&
+                produto.entradasMax < filtro.canos
+            ) {
+                return false;
+            }
+
+            // DN: valida somente quando existe faixa cadastrada
+            if (
+                dn != null &&
+                (produto.dnMin > 0 || produto.dnMax > 0) &&
+                (produto.dnMin > dn || produto.dnMax < dn)
+            ) {
+                return false;
+            }
+
+            // Categoria
+            if (
+                filtro.categoria?.trim() &&
+                produto.categoria !== filtro.categoria.trim()
+            ) {
+                return false;
+            }
+
+            // Norma
             if (filtro.norma?.trim()) {
                 if (!produto.norma) return false;
+
                 const buscaNorma = filtro.norma.trim().toLowerCase();
-                if (!produto.norma.toLowerCase().includes(buscaNorma)) return false;
+
+                if (!produto.norma.toLowerCase().includes(buscaNorma)) {
+                    return false;
+                }
             }
 
             return true;
@@ -151,26 +179,53 @@ async function recomendar(dados: DadosRecomendacao) {
             justificativa: 'Nenhum produto compatível encontrado para os critérios informados.',
             dn,
             produto: null,
-            whatsappUrl: montarWhatsappUrl('Olá! Preciso de ajuda para escolher uma caixa Ecocaixas.'),
+            whatsappUrl: montarWhatsappUrl(
+                'Olá! Preciso de ajuda para escolher uma caixa Ecocaixas.'
+            ),
         };
     }
 
-    // 4. Produto encontrado -> lista apenas os critérios filtrados que bateram
+    // 4. Produto encontrado
     const escolhido = compativeis[0];
-    const criterios: string[] = [`sistema ${escolhido.sistema}`];
+
+    const criterios: string[] = [
+        `sistema ${escolhido.sistema}`,
+    ];
 
     if (filtro.carga) {
         criterios.push(`carga ${escolhido.carga}`);
     }
+
+    // Quantidade de entradas: informa se não há limite cadastrado
     if (filtro.canos != null) {
-        criterios.push(`${filtro.canos} entrada(s) (suporta até ${escolhido.entradasMax})`);
+        if (escolhido.entradasMax > 0) {
+            criterios.push(
+                `${filtro.canos} entrada(s) (suporta até ${escolhido.entradasMax})`
+            );
+        } else {
+            criterios.push(
+                'quantidade de entradas não cadastrada; necessita confirmação'
+            );
+        }
     }
+
+    // DN: informa se não há faixa cadastrada
     if (dn != null) {
-        criterios.push(`DN ${dn} mm (faixa ${escolhido.dnMin} a ${escolhido.dnMax} mm)`);
+        if (escolhido.dnMin > 0 || escolhido.dnMax > 0) {
+            criterios.push(
+                `DN ${dn} mm (faixa ${escolhido.dnMin} a ${escolhido.dnMax} mm)`
+            );
+        } else {
+            criterios.push(
+                `DN ${dn} mm não validado; necessita confirmação`
+            );
+        }
     }
+
     if (filtro.categoria?.trim()) {
         criterios.push(`categoria ${escolhido.categoria}`);
     }
+
     if (filtro.norma?.trim()) {
         criterios.push(`norma ${escolhido.norma}`);
     }
@@ -191,13 +246,13 @@ async function recomendar(dados: DadosRecomendacao) {
             pesoAlto: escolhido.pesoKg > env.PESO_LIMITE_KG,
             guiaPublicado: escolhido.statusGuia === 'PUBLICADO',
         },
-        whatsappUrl: montarWhatsappUrl(`Olá! Tenho interesse no produto ${escolhido.nome}.`),
+        whatsappUrl: montarWhatsappUrl(
+            `Olá! Tenho interesse no produto ${escolhido.nome}.`
+        ),
     };
 }
 
-
 // ROTA GET produtos/:slug/mapa
-
 
 function substituirTubo(texto: string, valorTubo: string): string {
     return texto.replaceAll('{tubo}', valorTubo);
@@ -206,17 +261,19 @@ function substituirTubo(texto: string, valorTubo: string): string {
 async function obterMapa(slug: string, dn?: number) {
     // 1. 404 se o slug não existir
     const produto = await produtoRepository.buscarPorSlug(slug);
+
     if (!produto) {
-        throw new ErroHttp(404, "NAO_ENCONTRADO", "Recurso não encontrado.");
+        throw new ErroHttp(404, 'NAO_ENCONTRADO', 'Recurso não encontrado.');
     }
 
     // 2. Lista vazia (200 OK) se o produto não tiver pontos cadastrados
     const pontosBanco = await mapaRepository.listarPontos(produto.id);
+
     if (pontosBanco.length === 0) {
         return { pontos: [] };
     }
 
-    // 3. Troca {tubo} e devolve apenas os 7 campos do contrato
+    // 3. Substitui {tubo} e devolve os campos do contrato
     const textoTubo = dn != null ? `Ø ${dn} mm` : 'conforme o tubo';
 
     const pontos = pontosBanco.map((ponto) => ({
@@ -231,6 +288,7 @@ async function obterMapa(slug: string, dn?: number) {
 
     return { pontos };
 }
+
 export {
     listarProdutos,
     recomendar,
