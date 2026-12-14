@@ -15,6 +15,7 @@ export class ErroApi extends Error {
 
 async function requisitar(metodo, caminho, opcoes) {
   let resposta;
+
   try {
     resposta = await fetch(caminho, { method: metodo, credentials: 'same-origin', ...opcoes });
   } catch {
@@ -22,6 +23,7 @@ async function requisitar(metodo, caminho, opcoes) {
   }
 
   let dados = null;
+  
   if ((resposta.headers.get('content-type') || '').includes('application/json')) {
     try {
       dados = await resposta.json();
