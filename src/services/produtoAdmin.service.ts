@@ -10,6 +10,8 @@ import {
 import { listarFaq, substituirFaq, type FaqEntrada } from '../repositories/faq.repository';
 import * as produtos from '../repositories/produto.repository';
 import type { GuiaPublico } from './instalacao.service';
+import { env } from '../config/env';
+import { gerarQrCodePng, montarUrlDoGuia } from '../utils/qrcode';
 
 export interface ProdutoResumoAdmin {
   id: number;
@@ -274,4 +276,25 @@ export async function montarPrevia(id: number): Promise<PreviaGuia> {
     previa: true,
     statusGuia: produto.statusGuia,
   };
+}
+
+// ---------------------------------------------------------------------------
+// QR Code do guia (branch feature/admin-qrcode-api).
+// O endereço é montado AQUI, no servidor: BASE_URL + /guia/ + slug lido do banco.
+// Nada que venha da requisição (além do id do produto) entra no QR Code.
+// ---------------------------------------------------------------------------
+
+export interface QrCodeGuia {
+  png: Buffer;
+  slug: string;
+}
+
+// Ordem das verificações: id válido (400, no validar) -> produto existe (404) -> guia publicado (409)
+export async function gerarQrCodeDoGuia(id: number): Promise<QrCodeGuia> {
+  const produto = await exigirProduto(id);
+  if (produto.statusGuia !== 'PUBLICADO') {
+    throw new ErroHttp(409, 'GUIA_NAO_PUBLICADO', 'Publique o guia antes de gerar o QR Code.');
+  }
+  const url = montarUrlDoGuia(produto.slug, env.BASE_URL);
+  return { png: await gerarQrCodePng(url), slug: produto.slug };
 }
