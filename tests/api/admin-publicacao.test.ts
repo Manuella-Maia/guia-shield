@@ -100,7 +100,7 @@ describe('API Admin - Publicação e Despublicação de Guias', () => {
         texto: 'Encaixe o anel de borracha na bolsa de entrada.',
         alerta: 'Verifique vazamentos antes de fechar a vala.',
         critica: true,
-        imagem: 'etapa1.png',
+        imagem: 'etapa1.webp',
         checklist: [],
       },
     ]);
@@ -143,7 +143,7 @@ describe('API Admin - Publicação e Despublicação de Guias', () => {
         texto: 'Encaixe o tubo até o batente interno.',
         alerta: 'Não force o anel de vedação.',
         critica: true,
-        imagem: 'etapa2.png',
+        imagem: 'etapa2.webp',
         checklist: ['Anel lubrificado', 'Tubo encaixado até o fim'],
       },
     ]);
