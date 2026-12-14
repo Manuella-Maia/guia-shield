@@ -72,21 +72,156 @@ interface ProdutoSeed {
 }
 
 // ---------------------------------------------------------------------------
-// DADOS: preencher com os produtos reais (não inventar valores técnicos)
+// DADOS: catálogo Ecocaixas
+// Do catálogo: nome, peso e medidas das caixas, volume e capacidade das caixas de gordura.
+// ESTIMADO (conferir com a Ecocaixas antes de publicar): carga, DN, número de entradas,
+// norma, tempo, medida interna das caixas de gordura, peças, ferramentas, pontos do mapa
+// (x/y), etapas, checklist, FAQ e os dados dos acessórios sem informação no catálogo.
 // ---------------------------------------------------------------------------
-// Modelo de um item (use valores reais, os abaixo são só o formato):
-//
-// {
-//   slug: 'slug-do-produto', nome: 'Nome', categoria: 'Categoria',
-//   sistema: 'ESGOTO', carga: 'PEDESTRE',
-//   dnMin: 0, dnMax: 0, entradasMax: 0, medidaInterna: '...', pesoKg: 0,
-//   norma: '...', tempoEstimadoMin: 0, motivoRecomendacao: '...',
-//   pecas: [...], ferramentas: [...], statusGuia: 'RASCUNHO',
-//   mapa: [ { x: 50, y: 50, nome: '...', medida: '...', encaixe: '...' } ],
-//   etapas: [ { titulo: '...', texto: '...', checklist: [ { texto: '...' } ] } ],
-//   faq: [ { pergunta: '...', palavrasChave: 'palavra1 palavra2', resposta: '...' } ],
-// }
-const PRODUTOS: ProdutoSeed[] = [];
+
+const FERRAMENTAS = ['Pá e enxada', 'Nível de bolha', 'Trena', 'Soquete para compactar'];
+const ferramentasPara = (pesoKg: number): string[] =>
+  pesoKg >= 80 ? [...FERRAMENTAS, 'Equipamento de içamento'] : FERRAMENTAS;
+
+type Guia = Pick<ProdutoSeed, 'mapa' | 'etapas' | 'faq'>;
+
+// Guia de montagem dos 5 produtos escolhidos
+function guia(tipo: 'passagem' | 'gordura', pesoKg: number, dn: string): Guia {
+  const gordura = tipo === 'gordura';
+  const tampa = gordura ? 'Assenta sobre a borda da caixa e permite a limpeza.' : 'Tampa com grelha assentada sobre o caixilho.';
+  const alertaPeso = pesoKg >= 150
+    ? 'Peça muito pesada: use equipamento de içamento.'
+    : 'Peça pesada: posicione com pelo menos duas pessoas.';
+
+  return {
+    // ESTIMADO: ajustar x/y sobre a imagem real do mapa
+    mapa: [
+      { x: 15, y: 35, nome: 'Tubo de entrada', medida: dn, encaixe: 'Encaixa na abertura lateral da caixa, com vedação.', dica: 'Limpe a ponta do tubo antes de encaixar.' },
+      { x: 85, y: gordura ? 45 : 50, nome: 'Tubo de saída', medida: dn, encaixe: 'Encaixa na abertura oposta à entrada, com vedação.', dica: 'Mantenha o caimento em direção à rede.' },
+      { x: 50, y: 12, nome: 'Tampa', medida: 'Conforme o modelo', encaixe: tampa, dica: 'Verifique se fecha sem balançar.' },
+      gordura
+        ? { x: 62, y: 55, nome: 'Saída sifonada', medida: dn, encaixe: 'Conexão com a boca submersa, que retém a gordura.', dica: 'Confira se está firme e sem folga.' }
+        : { x: 50, y: 65, nome: 'Fundo inclinado', medida: 'Caimento para o centro', encaixe: 'Fica na base e direciona o fluxo para a saída.', dica: 'Retire restos de obra antes de fechar.' },
+      { x: 50, y: 90, nome: 'Base de apoio', medida: 'Lastro de brita', encaixe: 'A caixa apoia sobre o lastro nivelado.', dica: 'Compacte o lastro antes de posicionar.' },
+    ],
+    etapas: [
+      { titulo: 'Preparar a vala', texto: 'Escave com folga de pelo menos 10 cm ao redor da caixa, compacte o fundo e aplique o lastro de brita.',
+        checklist: [{ texto: 'Vala com folga ao redor da caixa' }, { texto: 'Fundo compactado e lastro aplicado' }] },
+      { titulo: 'Posicionar e nivelar a caixa', texto: 'Apoie a caixa sobre o lastro e confira o nível nos dois sentidos.', alerta: alertaPeso, critica: true,
+        checklist: [{ texto: 'Caixa apoiada de forma estável' }, { texto: 'Nível conferido nos dois sentidos' }] },
+      { titulo: 'Conectar os tubos', texto: 'Abra somente os furos que serão usados e encaixe os tubos de entrada e saída, com vedação.', critica: true,
+        checklist: [{ texto: 'Tubos encaixados e vedados' }, { texto: 'Caimento da saída conferido' }] },
+      { titulo: 'Testar com água', texto: 'Encha a caixa com água e observe os encaixes antes de aterrar.', alerta: 'Não aterre antes de concluir o teste.', critica: true,
+        checklist: [{ texto: 'Teste com água sem vazamento' }] },
+      { titulo: 'Aterrar e instalar a tampa', texto: 'Aterre as laterais em camadas, compacte sem bater na caixa e assente a tampa.',
+        checklist: [{ texto: 'Aterro feito em camadas' }, { texto: 'Tampa assentada e nivelada' }] },
+    ],
+    faq: [
+      { pergunta: 'Posso instalar em área de carro?', palavrasChave: 'carro garagem veicular veiculo transito',
+        resposta: 'Este modelo está cadastrado para áreas de pedestres. Para tráfego de veículos, consulte a Ecocaixas.' },
+      { etapaOrdem: 2, pergunta: 'Como saber se a caixa está nivelada?', palavrasChave: 'nivel nivelar nivelada prumo bolha',
+        resposta: 'Apoie o nível de bolha sobre a borda e confira nos dois sentidos, frente-fundo e lateral.' },
+      { etapaOrdem: 3, pergunta: 'Qual diâmetro de tubo posso ligar?', palavrasChave: 'diametro tubo cano dn mm bitola',
+        resposta: `Os tubos indicados para este modelo são de ${dn}.` },
+      { etapaOrdem: 4, pergunta: 'Como fazer o teste com água?', palavrasChave: 'teste agua vazamento vazando',
+        resposta: 'Antes de aterrar, encha a caixa e observe os encaixes. Se houver vazamento, refaça a vedação.' },
+      gordura
+        ? { pergunta: 'De quanto em quanto tempo devo limpar?', palavrasChave: 'limpar limpeza manutencao gordura',
+            resposta: 'Inspecione todo mês e retire a gordura acumulada. A frequência depende do uso da cozinha.' }
+        : { pergunta: 'Posso usar prolongador nesta caixa?', palavrasChave: 'prolongador altura aumentar profundidade',
+            resposta: 'Sim. Há prolongadores de 20 cm de altura para as caixas de passagem.' },
+    ],
+  };
+}
+
+const semGuia = (): Guia => ({ mapa: [], etapas: [], faq: [] });
+
+// ---- Caixas de passagem: [slug, rótulo, lado, altura, peso, entradas, dnMin, dnMax]
+const PASSAGEM: [string, string, number, number, number, number, number, number][] = [
+  ['caixa-20', '20', 20, 17, 14, 3, 40, 75],
+  ['caixa-30', '30', 30, 17, 46, 3, 40, 100],
+  ['caixa-40', '40', 40, 17, 65, 5, 50, 100],
+  ['caixa-50', '50', 50, 17, 87, 5, 50, 100],
+  ['caixa-60', '60', 60, 17, 110, 7, 50, 100],
+  ['caixa-60-40h', '60 c/ 40h', 60, 37, 148, 7, 50, 150],
+  ['caixa-80', '80', 80, 17, 200, 7, 75, 100],
+  ['caixa-100', '100', 100, 37, 332, 7, 75, 150],
+];
+
+// Arquivos cujo nome é diferente do slug
+const IMAGEM_PASSAGEM: Record<string, string> = {
+  'caixa-60': 'caixa-60-tampa.webp',
+  'caixa-60-40h': 'caixa-60-interna.webp',
+  'caixa-80': 'caixa-80-tampa.webp',
+};
+
+const passagens: ProdutoSeed[] = PASSAGEM.map(([slug, rotulo, lado, altura, pesoKg, entradasMax, dnMin, dnMax]) => ({
+  slug, nome: `Caixa de ${rotulo}`, categoria: 'passagem', sistema: 'ESGOTO', carga: 'PEDESTRE',
+  dnMin, dnMax, entradasMax, medidaInterna: `${lado}x${lado}x${altura} cm`, pesoKg,
+  norma: 'NBR 8160 (a confirmar)', tempoEstimadoMin: pesoKg >= 150 ? 120 : 60,
+  motivoRecomendacao: `Caixa de passagem ${lado}x${lado} cm para reunir, direcionar e inspecionar a tubulação.`,
+  imagem: IMAGEM_PASSAGEM[slug] ?? `${slug}.webp`,
+  ...(slug === 'caixa-40' ? { imagemMapa: `${slug}-mapa.webp` } : {}),
+  pecas: [`Caixa ${lado}x${lado}x${altura} cm`, 'Tampa', 'Vedação para os tubos'],
+  ferramentas: ferramentasPara(pesoKg), statusGuia: 'RASCUNHO',
+  ...(slug === 'caixa-40' ? guia('passagem', pesoKg, `DN ${dnMin} a ${dnMax}`) : semGuia()),
+}));
+
+// ---- Caixas de gordura: [volume, medida interna (ESTIMADA), peso, entradas, dnMin, dnMax, capacidade]
+const GORDURA: [number, string, number, number, number, number, string][] = [
+  [31, '45x15x48 cm', 85, 1, 50, 75, 'até 2 pias/tanques'],
+  [63, '57x29x57 cm', 140, 4, 50, 100, 'até 6 pias/tanques'],
+  [90, '62x28x62 cm', 163, 4, 50, 100, 'até 10 pias/tanques'],
+  [124, '75x36x66 cm', 214, 4, 75, 100, 'até 15 pias/tanques'],
+  [216, '93x43x76 cm', 324, 5, 75, 100, 'de 16 a 28 cozinhas ou até 100 refeições diárias'],
+  [288, '93x43x96 cm', 381, 5, 100, 100, 'de 29 a 36 cozinhas ou até 125 refeições diárias'],
+  [360, '93x43x116 cm', 438, 5, 100, 100, 'de 37 a 43 cozinhas ou até 150 refeições diárias'],
+  [432, '93x43x136 cm', 495, 5, 100, 100, 'de 44 a 57 cozinhas ou até 200 refeições diárias'],
+];
+const COM_GUIA = [31, 90, 124, 216];
+
+const gorduras: ProdutoSeed[] = GORDURA.map(([volume, medidaInterna, pesoKg, entradasMax, dnMin, dnMax, capacidade]) => {
+  const slug = `caixa-${volume}`;
+  const comGuia = COM_GUIA.includes(volume);
+  return {
+    slug, nome: `Caixa de Gordura ${volume} L`, categoria: 'gordura', sistema: 'GORDURA', carga: 'PEDESTRE',
+    dnMin, dnMax, entradasMax, medidaInterna, pesoKg,
+    norma: 'NBR 8160 (a confirmar)', tempoEstimadoMin: pesoKg >= 300 ? 180 : 120,
+    motivoRecomendacao: `Caixa de gordura de ${volume} litros, para ${capacidade}.`,
+    imagem: `caixa-de-${volume}.webp`,
+    ...(comGuia ? { imagemMapa: `caixa-de-${volume}-mapa.webp` } : {}),
+    pecas: [`Caixa de gordura ${volume} L`, 'Tampa', 'Conexão de saída sifonada', 'Vedação para os tubos'],
+    ferramentas: ferramentasPara(pesoKg), statusGuia: 'RASCUNHO',
+    ...(comGuia ? guia('gordura', pesoKg, `DN ${dnMin} a ${dnMax}`) : semGuia()),
+  };
+});
+
+// ---- Acessórios e pré-moldados (DN 0 e 0 entradas = não se aplica)
+function item(
+  slug: string, nome: string, categoria: string, sistema: ProdutoSeed['sistema'],
+  medidaInterna: string, pesoKg: number, motivoRecomendacao: string,
+): ProdutoSeed {
+  return {
+    slug, nome, categoria, sistema, carga: 'PEDESTRE', dnMin: 0, dnMax: 0, entradasMax: 0,
+    medidaInterna, pesoKg, motivoRecomendacao, imagem: `${slug}.webp`,
+    pecas: [nome], ferramentas: ferramentasPara(pesoKg), statusGuia: 'RASCUNHO', ...semGuia(),
+  };
+}
+
+// Pesos dos itens abaixo: todos ESTIMADOS. PLUVIAL nos itens de obra é só para preencher o campo.
+const acessorios: ProdutoSeed[] = [
+  item('fundo-de-caixa', 'Fundo de Caixa', 'acessorio', 'ESGOTO', '40x40 cm', 25, 'Fundo inclinado para o centro, que facilita a saída da água e do esgoto.'),
+  item('prolongador', 'Prolongador para Caixa de Passagem', 'acessorio', 'ESGOTO', '40x40x20 cm', 22, 'Aumenta em 20 cm a altura da caixa de passagem.'),
+  item('prolongador-para-caixas', 'Prolongador para Caixa de Gordura', 'acessorio', 'GORDURA', '20 cm de altura', 18, 'Aumenta em 20 cm a altura da caixa de gordura.'),
+  item('caixa-de-passagem', 'Caixa de Passagem com Prolongador', 'passagem', 'ESGOTO', '40x40x60 cm', 110, 'Montagem de caixa de passagem com prolongadores, caixilho e tampa.'),
+  item('canaletas-e-grelhas', 'Canaletas e Grelhas', 'drenagem', 'PLUVIAL', '20x100 cm ou 35x100 cm', 40, 'Coletam água da chuva. Disponíveis em 20 ou 35 cm, com opções de grelha.'),
+  item('chapeu-de-muro', 'Chapéu de Muro 2 Águas', 'acabamento', 'PLUVIAL', '15, 19, 23, 25 ou 32 x 80 cm', 15, 'Cobre o topo do muro e escoa a água para os dois lados.'),
+  item('bloco-veneziana', 'Bloco Veneziana', 'alvenaria', 'PLUVIAL', '39x14x19 cm', 9, 'Permite ventilação e entrada de luz em paredes e muros.'),
+  item('meio-fio', 'Meio Fio', 'urbanizacao', 'PLUVIAL', '80x10x30 cm', 55, 'Delimita calçadas e vias e ajuda a conduzir a água da chuva.'),
+  item('cavalete-t', 'Cavalete T (Copasa)', 'saneamento', 'PLUVIAL', '45x40 cm', 25, 'Peça pré-moldada em T no padrão indicado para a Copasa.'),
+];
+
+const PRODUTOS: ProdutoSeed[] = [...passagens, ...gorduras, ...acessorios];
 
 // ---------------------------------------------------------------------------
 // Validação (falha antes de gravar qualquer coisa)
