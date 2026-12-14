@@ -1,0 +1,985 @@
+openapi: 3.0.3
+info:
+  title: Ecocaixas MVP API
+  version: 0.3.1
+  description: >
+    API única dos três módulos: Guia de Escolha (A), Guia de Montagem (B) e
+    Central Administrativa (C). Todo erro segue o formato
+    `{ "erro": { "codigo", "mensagem", ... } }`. Rotas "não implementado"
+    respondem 501 até a frente responsável entregar.
+servers:
+  - url: http://localhost:3000
+    description: Desenvolvimento (substituído pelo BASE_URL em src/config/swagger.ts)
+
+tags:
+  - name: Escolha
+    description: Guia de Escolha (público)
+  - name: Montagem
+    description: Guia de Montagem (público, acessado por QR Code)
+  - name: Assistente
+    description: Assistente virtual
+  - name: Auth
+    description: Login e logout do administrador
+  - name: Admin
+    description: Central Administrativa (exige sessão; o 401 vem antes do 400)
+
+# Padrão: rotas públicas. As rotas /api/admin/* sobrescrevem com cookieAuth.
+security: []
+
+paths:
+  # ------------------------------------------------------------------ Escolha
+  /api/produtos:
+    get:
+      tags: [Escolha]
+      summary: Lista os produtos
+      responses:
+        '200':
+          description: Lista de produtos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProdutoLista' }
+
+  /api/recomendacoes:
+    post:
+      tags: [Escolha]
+      summary: Recomenda um produto (modo leigo ou técnico)
+      description: >
+        Sem `sistema` informado, ou sem produto compatível, devolve uma
+        recomendação geral (`geral: true`, `produto: null`) com link de
+        WhatsApp. No modo leigo, `instalar` é comparado com o campo
+        `sistema` do produto (igualdade exata).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/RecomendacaoLeigo'
+                - $ref: '#/components/schemas/RecomendacaoTecnico'
+              discriminator:
+                propertyName: modo
+                mapping:
+                  leigo: '#/components/schemas/RecomendacaoLeigo'
+                  tecnico: '#/components/schemas/RecomendacaoTecnico'
+            examples:
+              leigo:
+                summary: Modo leigo
+                value: { modo: leigo, instalar: PLUVIAL, local: PEDESTRE, canos: 2, dn: 100 }
+              tecnico:
+                summary: Modo técnico
+                value: { modo: tecnico, sistema: PLUVIAL, norma: NBR, dn: 150 }
+      responses:
+        '200':
+          description: Recomendação
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespostaRecomendacao' }
+        '400': { $ref: '#/components/responses/Invalido' }
+
+  /api/produtos/{slug}/mapa:
+    get:
+      tags: [Escolha]
+      summary: Pontos do mapa interativo de conexões
+      description: >
+        O texto `{tubo}` nos campos é trocado por `Ø <dn> mm` (ou
+        "conforme o tubo" sem `dn`). Produto sem pontos devolve lista vazia.
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - name: dn
+          in: query
+          required: false
+          description: Diâmetro nominal em mm
+          schema: { type: string, enum: ['50', '75', '100', '150'] }
+      responses:
+        '200':
+          description: Pontos do mapa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespostaMapa' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+  # ----------------------------------------------------------------- Montagem
+  /guia/{slug}:
+    get:
+      tags: [Montagem]
+      summary: Página HTML do guia (uma página serve todos os produtos)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-z0-9-]+$' }
+      responses:
+        '200':
+          description: HTML do guia de montagem
+          content:
+            text/html:
+              schema: { type: string }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+  /api/guias/{slug}:
+    get:
+      tags: [Montagem]
+      summary: Dados do guia publicado
+      description: Rascunho e slug inexistente dão o mesmo 404.
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+      responses:
+        '200':
+          description: Guia publicado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GuiaPublico' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+  /api/instalacoes:
+    post:
+      tags: [Montagem]
+      summary: Inicia uma instalação (só de guia publicado)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug]
+              properties:
+                slug: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        '201':
+          description: Instalação criada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EstadoInstalacao' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+  /api/instalacoes/{id}:
+    get:
+      tags: [Montagem]
+      summary: Consulta uma instalação
+      description: Continua respondendo mesmo se o guia foi despublicado.
+      parameters:
+        - $ref: '#/components/parameters/IdUuid'
+      responses:
+        '200':
+          description: Instalação
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InstalacaoDetalhada' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+  /api/instalacoes/{id}/etapas/{ordem}/confirmar:
+    post:
+      tags: [Montagem]
+      summary: Confirma uma etapa
+      description: |
+        Ordem das verificações:
+        1. instalação, guia publicado e etapa existem (404);
+        2. etapa já confirmada: devolve o estado atual (200);
+        3. etapas anteriores confirmadas (409 `ETAPA_FORA_DE_ORDEM`);
+        4. etapa crítica com checklist completo (422 `CHECKLIST_INCOMPLETO`);
+        5. grava o progresso.
+      parameters:
+        - $ref: '#/components/parameters/IdUuid'
+        - name: ordem
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 255 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itens]
+              properties:
+                itens:
+                  type: array
+                  maxItems: 50
+                  description: Ordens dos itens marcados no checklist (pode ser lista vazia)
+                  items: { type: integer, minimum: 1, maximum: 255 }
+            example: { itens: [1, 2, 3] }
+      responses:
+        '200':
+          description: Estado atualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EstadoInstalacao' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+        '422': { $ref: '#/components/responses/NaoProcessavel' }
+
+  /api/instalacoes/{id}/concluir:
+    post:
+      tags: [Montagem]
+      summary: Conclui a instalação
+      description: Exige todas as etapas confirmadas (409 `ETAPAS_PENDENTES`).
+      parameters:
+        - $ref: '#/components/parameters/IdUuid'
+      responses:
+        '200':
+          description: Instalação concluída
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoConclusao' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  # --------------------------------------------------------------- Assistente
+  /api/assistente/perguntas:
+    post:
+      tags: [Assistente]
+      summary: Pergunta ao assistente virtual (não implementado; limite de 10 por minuto por IP)
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '501': { $ref: '#/components/responses/NaoImplementado' }
+
+  # --------------------------------------------------------------------- Auth
+  /api/admin/login:
+    post:
+      tags: [Auth]
+      summary: Login do administrador
+      description: >
+        Limite de 5 tentativas por 15 min por IP; corpos inválidos também
+        contam. E-mail inexistente e senha errada dão o mesmo 401. Em caso de
+        sucesso, abre a sessão (cookie `ecocaixas.sid`, id regenerado).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, senha]
+              properties:
+                email: { type: string, minLength: 1, maxLength: 150 }
+                senha: { type: string, format: password, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Login realizado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usuario: { $ref: '#/components/schemas/UsuarioLogado' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+
+  /api/admin/logout:
+    post:
+      tags: [Auth]
+      summary: Encerra a sessão (não dá erro mesmo sem sessão)
+      responses:
+        '200':
+          description: Sessão encerrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+
+  # -------------------------------------------------------------------- Admin
+  /api/admin/produtos:
+    get:
+      tags: [Admin]
+      summary: Lista os produtos com status do guia
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: Lista de produtos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProdutoResumoAdmin' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+
+  /api/admin/produtos/{id}:
+    get:
+      tags: [Admin]
+      summary: Dados completos do produto, etapas e FAQ (para o editor)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdProduto'
+      responses:
+        '200':
+          description: Detalhe do produto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DetalheAdmin' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+    put:
+      tags: [Admin]
+      summary: Atualiza dados do produto (não implementado)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdProduto'
+      responses:
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '501': { $ref: '#/components/responses/NaoImplementado' }
+
+  /api/admin/produtos/{id}/etapas:
+    put:
+      tags: [Admin]
+      summary: Grava as etapas e o checklist (substitui a lista inteira)
+      description: >
+        A ordem das etapas é a posição na lista (campos extras como `ordem`
+        são ignorados). Só guia em rascunho pode ser editado; guia publicado
+        dá 409 `GUIA_PUBLICADO`.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdProduto'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [etapas]
+              properties:
+                etapas:
+                  type: array
+                  maxItems: 30
+                  items: { $ref: '#/components/schemas/EtapaEntrada' }
+      responses:
+        '200':
+          description: Detalhe atualizado do produto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DetalheAdmin' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /api/admin/produtos/{id}/faq:
+    put:
+      tags: [Admin]
+      summary: Grava o FAQ (substitui a lista inteira)
+      description: Só guia em rascunho pode ser editado; guia publicado dá 409 `GUIA_PUBLICADO`.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdProduto'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [faq]
+              properties:
+                faq:
+                  type: array
+                  maxItems: 30
+                  items: { $ref: '#/components/schemas/FaqEntrada' }
+      responses:
+        '200':
+          description: Detalhe atualizado do produto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DetalheAdmin' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /api/admin/produtos/{id}/previa:
+    get:
+      tags: [Admin]
+      summary: Prévia do guia (qualquer status, inclusive rascunho)
+      description: Só leitura. Resposta com `Cache-Control no-store`.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdProduto'
+      responses:
+        '200':
+          description: Prévia
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PreviaGuia' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+  /api/admin/produtos/{id}/publicar:
+    post:
+      tags: [Admin]
+      summary: Publica o guia
+      description: >
+        Pendências que bloqueiam (422 `GUIA_INCOMPLETO`, com lista em
+        `pendencias`): sem etapas, etapa sem título ou texto, etapa crítica
+        sem item de checklist. Etapas sem imagem só geram `avisos`.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdProduto'
+      responses:
+        '200':
+          description: Guia publicado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusGuia: { type: string, enum: [PUBLICADO] }
+                  avisos:
+                    type: array
+                    items: { type: string, example: Etapa 2 está sem imagem. }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '422': { $ref: '#/components/responses/NaoProcessavel' }
+
+  /api/admin/produtos/{id}/despublicar:
+    post:
+      tags: [Admin]
+      summary: Despublica o guia (volta a rascunho)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdProduto'
+      responses:
+        '200':
+          description: Guia despublicado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusGuia: { type: string, enum: [RASCUNHO] }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+
+  /api/admin/produtos/{id}/qrcode:
+    get:
+      tags: [Admin]
+      summary: QR Code (PNG) do guia publicado
+      description: >
+        O endereço (`BASE_URL/guia/<slug>`) é montado no servidor; só o
+        parâmetro `baixar` é lido da requisição. Guia não publicado: 409
+        `GUIA_NAO_PUBLICADO`.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdProduto'
+        - name: baixar
+          in: query
+          required: false
+          description: Com valor `1`, força o download (`qr-<slug>.png`)
+          schema: { type: string, maxLength: 10, example: '1' }
+      responses:
+        '200':
+          description: Imagem PNG
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflito' }
+
+  /api/admin/indicadores:
+    get:
+      tags: [Admin]
+      summary: Indicadores do painel (só números agregados)
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: Indicadores
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Indicadores' }
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+
+  /api/admin/uploads/imagem:
+    post:
+      tags: [Admin]
+      summary: Upload de imagem (não implementado)
+      security: [{ cookieAuth: [] }]
+      responses:
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '501': { $ref: '#/components/responses/NaoImplementado' }
+
+  /api/admin/produtos/{id}/manual:
+    post:
+      tags: [Admin]
+      summary: Upload do manual em PDF (não implementado)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdProduto'
+      responses:
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '501': { $ref: '#/components/responses/NaoImplementado' }
+
+  /api/admin/produtos/{id}/rascunho-ia:
+    post:
+      tags: [Admin]
+      summary: Rascunho do guia gerado por IA (não implementado)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdProduto'
+      responses:
+        '401': { $ref: '#/components/responses/NaoAutenticado' }
+        '501': { $ref: '#/components/responses/NaoImplementado' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: ecocaixas.sid
+
+  parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 80 }
+    IdUuid:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdProduto:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1, maximum: 4294967295 }
+
+  responses:
+    Invalido:
+      description: Dados inválidos (`DADOS_INVALIDOS` com `campos`, ou `JSON_INVALIDO`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+          example:
+            erro:
+              codigo: DADOS_INVALIDOS
+              mensagem: Há campos inválidos na requisição.
+              campos: [{ campo: id, mensagem: 'Invalid input' }]
+    NaoAutenticado:
+      description: >
+        Sem sessão nas rotas admin (`NAO_AUTENTICADO`) ou, no login,
+        e-mail/senha incorretos (`CREDENCIAIS_INVALIDAS`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+          examples:
+            semSessao:
+              summary: Rota admin sem login
+              value:
+                erro: { codigo: NAO_AUTENTICADO, mensagem: Faça login para acessar esta área. }
+            loginErrado:
+              summary: Login com credenciais erradas
+              value:
+                erro: { codigo: CREDENCIAIS_INVALIDAS, mensagem: E-mail ou senha incorretos. }
+    NaoEncontrado:
+      description: Recurso não encontrado (`NAO_ENCONTRADO`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+          example:
+            erro: { codigo: NAO_ENCONTRADO, mensagem: Guia não encontrado. }
+    Conflito:
+      description: >
+        Conflito de estado: `ETAPA_FORA_DE_ORDEM`, `ETAPAS_PENDENTES`,
+        `GUIA_PUBLICADO` (editar guia publicado) ou `GUIA_NAO_PUBLICADO`
+        (QR Code)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+          example:
+            erro: { codigo: GUIA_PUBLICADO, mensagem: Despublique o guia antes de editar. }
+    NaoProcessavel:
+      description: >
+        Regra de negócio não atendida: `CHECKLIST_INCOMPLETO` (confirmar
+        etapa crítica) ou `GUIA_INCOMPLETO` (publicar, com `pendencias`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+          example:
+            erro:
+              codigo: GUIA_INCOMPLETO
+              mensagem: O guia possui pendências e não pode ser publicado.
+              pendencias: ['Etapa 1: título obrigatório.']
+    LimiteExcedido:
+      description: >
+        Limite excedido (`MUITAS_REQUISICOES`). Login: 5 por 15 min por IP.
+        Assistente: 10 por minuto por IP. Cabeçalhos RateLimit (draft-7) na resposta.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+          example:
+            erro:
+              codigo: MUITAS_REQUISICOES
+              mensagem: Muitas tentativas de login. Tente novamente em alguns minutos.
+    NaoImplementado:
+      description: Endpoint ainda não implementado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+          example:
+            erro: { codigo: NAO_IMPLEMENTADO, mensagem: Endpoint ainda não implementado (frente C). }
+
+  schemas:
+    Erro:
+      type: object
+      properties:
+        erro:
+          type: object
+          required: [codigo, mensagem]
+          properties:
+            codigo: { type: string, example: NAO_ENCONTRADO }
+            mensagem: { type: string }
+            campos:
+              type: array
+              description: Presente em `DADOS_INVALIDOS`
+              items:
+                type: object
+                properties:
+                  campo: { type: string }
+                  mensagem: { type: string }
+            pendencias:
+              type: array
+              description: Presente em `GUIA_INCOMPLETO`
+              items: { type: string }
+
+    # ---------- Enums compartilhados
+    Sistema:
+      type: string
+      enum: [ESGOTO, GORDURA, PLUVIAL, ELETRICO]
+    Carga:
+      type: string
+      enum: [PEDESTRE, VEICULAR]
+    StatusGuia:
+      type: string
+      enum: [RASCUNHO, PUBLICADO]
+
+    # ---------- Escolha
+    ProdutoLista:
+      type: object
+      properties:
+        slug: { type: string }
+        nome: { type: string }
+        categoria: { type: string }
+        sistema: { $ref: '#/components/schemas/Sistema' }
+        carga: { $ref: '#/components/schemas/Carga' }
+        dnMin: { type: integer }
+        dnMax: { type: integer }
+        entradasMax: { type: integer }
+        medidaInterna: { type: string }
+        pesoKg: { type: number }
+        norma: { type: string, nullable: true }
+        imagem: { type: string, nullable: true }
+        guiaPublicado: { type: boolean }
+    RecomendacaoLeigo:
+      type: object
+      required: [modo, instalar, local, canos, dn]
+      properties:
+        modo: { type: string, enum: [leigo] }
+        instalar:
+          type: string
+          minLength: 1
+          description: >
+            Na prática, um valor de Sistema (ESGOTO, GORDURA, PLUVIAL ou
+            ELETRICO). O schema Zod aceita qualquer texto, mas só valores de
+            Sistema encontram produto.
+        local: { $ref: '#/components/schemas/Carga' }
+        canos: { type: integer, minimum: 1, maximum: 4 }
+        dn: { type: integer, nullable: true, enum: [50, 75, 100, 150, null] }
+    RecomendacaoTecnico:
+      type: object
+      required: [modo]
+      properties:
+        modo: { type: string, enum: [tecnico] }
+        sistema: { $ref: '#/components/schemas/Sistema' }
+        categoria: { type: string }
+        norma: { type: string, description: 'Busca por trecho, sem diferenciar maiúsculas' }
+        dn: { type: integer, nullable: true, enum: [50, 75, 100, 150, null] }
+        observacoes: { type: string }
+    RespostaRecomendacao:
+      type: object
+      properties:
+        geral: { type: boolean, description: 'true quando não há produto específico' }
+        aviso: { type: string, nullable: true }
+        justificativa: { type: string }
+        dn: { type: integer, nullable: true }
+        produto:
+          nullable: true
+          type: object
+          properties:
+            slug: { type: string }
+            nome: { type: string }
+            categoria: { type: string }
+            medidaInterna: { type: string }
+            pesoKg: { type: number }
+            norma: { type: string, nullable: true }
+            imagem: { type: string, nullable: true }
+            pesoAlto: { type: boolean }
+            guiaPublicado: { type: boolean }
+        whatsappUrl: { type: string, format: uri }
+    RespostaMapa:
+      type: object
+      properties:
+        pontos:
+          type: array
+          items:
+            type: object
+            properties:
+              numero: { type: integer }
+              x: { type: number, description: 'Posição em % sobre a imagem' }
+              y: { type: number, description: 'Posição em % sobre a imagem' }
+              nome: { type: string }
+              medida: { type: string }
+              encaixe: { type: string }
+              dica: { type: string }
+
+    # ---------- Montagem
+    EtapaPublica:
+      type: object
+      properties:
+        ordem: { type: integer }
+        titulo: { type: string }
+        texto: { type: string }
+        alerta: { type: string, nullable: true }
+        critica: { type: boolean }
+        imagem: { type: string, nullable: true }
+        checklist:
+          type: array
+          items:
+            type: object
+            properties:
+              ordem: { type: integer }
+              texto: { type: string }
+    GuiaPublico:
+      type: object
+      properties:
+        produto:
+          type: object
+          properties:
+            slug: { type: string }
+            nome: { type: string }
+            norma: { type: string, nullable: true }
+            pesoKg: { type: number }
+            tempoEstimadoMin: { type: integer, nullable: true }
+            imagem: { type: string, nullable: true }
+        pecas:
+          type: array
+          items: { type: string }
+        ferramentas:
+          type: array
+          items: { type: string }
+        etapas:
+          type: array
+          items: { $ref: '#/components/schemas/EtapaPublica' }
+    EstadoInstalacao:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        etapaAtual:
+          type: integer
+          description: 'Próxima etapa a confirmar; total + 1 significa "tudo confirmado, falta concluir"'
+        etapasConfirmadas:
+          type: array
+          items: { type: integer }
+    InstalacaoDetalhada:
+      allOf:
+        - $ref: '#/components/schemas/EstadoInstalacao'
+        - type: object
+          properties:
+            slug: { type: string }
+            concluida: { type: boolean }
+    ResultadoConclusao:
+      type: object
+      properties:
+        concluida: { type: boolean, enum: [true] }
+        resumo:
+          type: array
+          items:
+            type: object
+            properties:
+              ordem: { type: integer }
+              titulo: { type: string }
+
+    # ---------- Auth / Admin
+    UsuarioLogado:
+      type: object
+      properties:
+        id: { type: integer }
+        nome: { type: string }
+        email: { type: string }
+    ProdutoResumoAdmin:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        nome: { type: string }
+        categoria: { type: string }
+        sistema: { $ref: '#/components/schemas/Sistema' }
+        carga: { $ref: '#/components/schemas/Carga' }
+        statusGuia: { $ref: '#/components/schemas/StatusGuia' }
+    DetalheAdmin:
+      type: object
+      properties:
+        produto:
+          type: object
+          properties:
+            id: { type: integer }
+            slug: { type: string }
+            nome: { type: string }
+            categoria: { type: string }
+            sistema: { $ref: '#/components/schemas/Sistema' }
+            carga: { $ref: '#/components/schemas/Carga' }
+            dnMin: { type: integer }
+            dnMax: { type: integer }
+            entradasMax: { type: integer }
+            medidaInterna: { type: string }
+            pesoKg: { type: number }
+            norma: { type: string, nullable: true }
+            tempoEstimadoMin: { type: integer, nullable: true }
+            motivoRecomendacao: { type: string, nullable: true }
+            imagem: { type: string, nullable: true }
+            imagemMapa: { type: string, nullable: true }
+            pecas:
+              type: array
+              items: { type: string }
+            ferramentas:
+              type: array
+              items: { type: string }
+            statusGuia: { $ref: '#/components/schemas/StatusGuia' }
+        etapas:
+          type: array
+          items:
+            type: object
+            properties:
+              ordem: { type: integer }
+              titulo: { type: string }
+              texto: { type: string }
+              alerta: { type: string, nullable: true }
+              critica: { type: boolean }
+              imagem: { type: string, nullable: true }
+              checklist:
+                type: array
+                description: Lista de textos (mesmo formato do PUT)
+                items: { type: string }
+        faq:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              etapaOrdem: { type: integer, nullable: true }
+              pergunta: { type: string }
+              palavrasChave: { type: string }
+              resposta: { type: string }
+              fonte: { type: string, nullable: true }
+    EtapaEntrada:
+      type: object
+      required: [titulo, texto, critica]
+      properties:
+        titulo: { type: string, maxLength: 120, description: 'Pode ser vazio em rascunho; a publicação confere' }
+        texto: { type: string, maxLength: 4000 }
+        alerta: { type: string, nullable: true, maxLength: 300, description: 'Vazio ou omitido vira null' }
+        critica: { type: boolean }
+        imagem:
+          type: string
+          nullable: true
+          maxLength: 255
+          pattern: '^[a-z0-9._-]+$'
+          description: 'Nome do arquivo (sem "..", sem começar com ponto)'
+        checklist:
+          type: array
+          maxItems: 15
+          default: []
+          items: { type: string, minLength: 1, maxLength: 200 }
+    FaqEntrada:
+      type: object
+      required: [pergunta, palavrasChave, resposta]
+      properties:
+        etapaOrdem: { type: integer, nullable: true, minimum: 1, maximum: 255 }
+        pergunta: { type: string, minLength: 1, maxLength: 200 }
+        palavrasChave:
+          type: string
+          maxLength: 300
+          description: 'Normalizada no servidor (minúsculas, sem acento, só letras, números e espaço); exige ao menos uma palavra'
+        resposta: { type: string, minLength: 1, maxLength: 4000 }
+        fonte: { type: string, nullable: true, maxLength: 100 }
+    PreviaGuia:
+      allOf:
+        - $ref: '#/components/schemas/GuiaPublico'
+        - type: object
+          properties:
+            previa: { type: boolean, enum: [true] }
+            statusGuia: { $ref: '#/components/schemas/StatusGuia' }
+    Indicadores:
+      type: object
+      properties:
+        cartoes:
+          type: object
+          properties:
+            produtos: { type: integer }
+            guiasPublicados: { type: integer }
+            instalacoesIniciadas: { type: integer }
+            instalacoesConcluidas: { type: integer }
+            taxaConclusao: { type: number, nullable: true, description: 'Fração de 0 a 1; null quando não há base' }
+            perguntas: { type: integer }
+            taxaSemEncaminhamento: { type: number, nullable: true }
+        porProduto:
+          type: array
+          items:
+            type: object
+            properties:
+              produtoId: { type: integer }
+              slug: { type: string }
+              nome: { type: string }
+              iniciadas: { type: integer }
+              concluidas: { type: integer }
+              taxaConclusao: { type: number, nullable: true }
+        paradasPorEtapa:
+          type: array
+          items:
+            type: object
+            properties:
+              produtoId: { type: integer }
+              slug: { type: string }
+              nome: { type: string }
+              etapa: { type: integer }
+              titulo: { type: string, nullable: true }
+              quantidade: { type: integer }
+        perguntasPorOrigem:
+          type: object
+          properties:
+            PADRAO: { type: integer }
+            FAQ: { type: integer }
+            IA: { type: integer }
+            ENCAMINHADA: { type: integer }
+        duvidasFrequentes:
+          type: array
+          items:
+            type: object
+            properties:
+              faqId: { type: integer }
+              pergunta: { type: string }
+              produtoSlug: { type: string }
+              produtoNome: { type: string }
+              quantidade: { type: integer }
+        tempoMedio:
+          type: array
+          items:
+            type: object
+            properties:
+              produtoId: { type: integer }
+              slug: { type: string }
+              nome: { type: string }
+              concluidas: { type: integer }
+              mediaMin: { type: number }
+              estimadoMin: { type: integer, nullable: true }

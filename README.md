@@ -30,6 +30,7 @@ O projeto contempla:
     - [6. Criar o administrador](#6-criar-o-administrador)
     - [7. Iniciar o servidor](#7-iniciar-o-servidor)
   - [🔎 Como conferir a aplicação](#-como-conferir-a-aplicação)
+    - [📖 Documentação da API (Swagger)](#-documentação-da-api-swagger)
   - [📜 Scripts disponíveis](#-scripts-disponíveis)
   - [📁 Estrutura de pastas](#-estrutura-de-pastas)
     - [Organização do código-fonte](#organização-do-código-fonte)
@@ -174,6 +175,19 @@ Depois, confira:
 - `http://localhost:3000/guia/caixa-sifonada-40` abre a página do guia de exemplo.
 - `npm test` passa (precisa do banco `ecocaixas_test` com as tabelas).
 - `npm run build` compila sem erros.
+
+---
+
+### 📖 Documentação da API (Swagger)
+
+Com o servidor em desenvolvimento, acesse:
+
+- Interface: http://localhost:3000/api-docs
+- JSON da especificação: http://localhost:3000/api-docs.json
+
+A especificação fica em `docs/openapi.yaml` (escrita à mão, só rotas principais).
+Para validar: `npm run docs:validar`.
+A rota **não** é exposta quando `NODE_ENV=production`.
 
 ---
 

@@ -1,0 +1,9 @@
+extends:
+  - recommended
+
+rules:
+  info-license: off              # API privada, sem licença pública
+  no-server-example.com: off     # o servidor de desenvolvimento é localhost de propósito
+  operation-operationId: off     # opcional; só necessário se for gerar clientes automáticos
+  operation-4xx-response: off    # GET /api/produtos e logout não têm erro de cliente
+  operation-2xx-response: off    # rotas 501 ("não implementado") não têm sucesso ainda

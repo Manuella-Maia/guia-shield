@@ -10,6 +10,7 @@ import assistenteRoutes from './routes/assistente.routes';
 import authRoutes from './routes/auth.routes';
 import adminRoutes from './routes/admin.routes';
 import { ErroHttp, tratadorDeErros } from './middlewares/erros.middleware';
+import { registrarDocs } from './config/swagger';
 
 // Monta o Express SEM abrir porta (os testes importam esta função)
 export function criarApp() {
@@ -18,6 +19,10 @@ export function criarApp() {
   const cdn = 'https://cdn.jsdelivr.net';
 
   if (producao) app.set('trust proxy', 1);
+
+  if (process.env.NODE_ENV !== 'production') {
+    registrarDocs(app);
+  }
 
   // 1. Helmet
   app.use(
