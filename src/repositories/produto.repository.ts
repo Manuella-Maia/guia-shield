@@ -106,3 +106,14 @@ export async function atualizarStatusGuia(id: number, status: Produto['statusGui
   }
   await pool.query('UPDATE produtos SET status_guia = ? WHERE id = ?', [status, id]);
 }
+
+export async function resolverInstalacaoId(instalacaoId?: string | null): Promise<string | null> {
+  if (!instalacaoId) return null;
+
+  const [linhas] = await pool.query<RowDataPacket[]>(
+    'SELECT id FROM instalacoes WHERE id = ? LIMIT 1',
+    [instalacaoId],
+  );
+
+  return linhas.length > 0 ? instalacaoId : null;
+}

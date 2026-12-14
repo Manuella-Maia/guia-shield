@@ -236,10 +236,64 @@ paths:
   /api/assistente/perguntas:
     post:
       tags: [Assistente]
-      summary: Pergunta ao assistente virtual (não implementado; limite de 10 por minuto por IP)
+      summary: Envia uma pergunta ao assistente virtual
+      description: |
+        Consulta as respostas sugeridas, palavras-chave do FAQ e, quando disponível,
+        o manual do produto por meio do provedor de IA.
+        Quando não houver resposta, a pergunta é encaminhada à equipe técnica.
+        Todas as perguntas são registradas no histórico.
+        Limite de 10 requisições por minuto por IP.
+      operationId: perguntarAssistente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - produtoId
+                - pergunta
+              properties:
+                produtoId:
+                  type: integer
+                  minimum: 1
+                  example: 3
+                instalacaoId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                faqId:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                  example: 1
+                pergunta:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                  example: "Como faço para conferir se a caixa está nivelada?"
       responses:
-        '429': { $ref: '#/components/responses/LimiteExcedido' }
-        '501': { $ref: '#/components/responses/NaoImplementado' }
+        '200':
+          description: Pergunta respondida ou encaminhada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - resposta
+                  - origem
+                properties:
+                  resposta:
+                    type: string
+                  origem:
+                    type: string
+                    enum: [PADRAO, FAQ, IA, ENCAMINHADA]
+        '400':
+          $ref: '#/components/responses/Invalido'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
 
   # --------------------------------------------------------------------- Auth
   /api/admin/login:
