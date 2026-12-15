@@ -23,7 +23,7 @@ export const rotas = [
 
   {
     caminho: "/admin",
-    titulo: "Central Administrativa - Ecocaixas",
+    titulo: "Entrar | MBR Shield",
     html: "../admin/index.html",
     modulo: "../admin/admin.js"
   },
