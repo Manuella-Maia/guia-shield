@@ -1,8 +1,143 @@
 <!doctype html>
 <html lang="pt-BR">
+<!-- Apenas o conteúdo de <main> é extraído e injetado em #root pela SPA (ver docs/contrato-renderizar.md). -->
 <body>
-  <main class="container py-4" id="root">
-    <h1>Guia de Escolha</h1>
+  <main class="container-xxl py-4 py-lg-5" id="root">
+
+    <!-- TELA 1: GALERIA DE PRODUTOS + PAINEL DO FILTRO (Tasks 02 e 03) -->
+    <section id="galeria" class="row g-4 align-items-start">
+
+      <!-- Painel lateral do Guia de Escolha (aparece à direita em telas >= lg) -->
+      <aside class="col-lg-4 col-xl-3 order-lg-2" aria-label="Guia de Escolha">
+        <div class="painel">
+          <div class="card shadow-sm rounded-4">
+            <div class="card-body p-3 p-xl-4">
+              <span class="badge etq rounded-pill px-3 py-2">
+                <i class="bi bi-compass me-1" aria-hidden="true"></i>Guia de Escolha
+              </span>
+              <h1 class="h5 text-eco fw-bold mt-3 mb-1">Encontre o produto ideal</h1>
+              <p class="text-body-secondary small mb-3">
+                Responda rápido e veja qual caixa serve para a sua obra
+              </p>
+
+              <!-- Alternância entre modo leigo e modo técnico -->
+              <div class="btn-group nivel w-100 mb-3" role="group" aria-label="Seu nível">
+                <button type="button" class="btn" id="nvLeigo" aria-pressed="true">
+                  <i class="bi bi-person-raised-hand me-1" aria-hidden="true"></i>Sou leigo
+                </button>
+                <button type="button" class="btn" id="nvTec" aria-pressed="false">
+                  <i class="bi bi-gear me-1" aria-hidden="true"></i>Já sei os dados
+                </button>
+              </div>
+
+              <!-- Formulário leigo: perguntas progressivas montadas por filtro.js -->
+              <form id="formEscolha" novalidate>
+                <div id="formLeigo"></div>
+
+                <!-- Formulário técnico: campos alinhados ao contrato POST /api/recomendacoes -->
+                <div id="formTec" hidden>
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold mb-1" for="t_cat">Categoria do artefato</label>
+                    <select id="t_cat" class="form-select">
+                      <option value="">Todas as categorias</option>
+                    </select>
+                  </div>
+
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold mb-1" for="t_sis">Sistema hidráulico</label>
+                    <select id="t_sis" class="form-select">
+                      <option value="">Selecione</option>
+                    </select>
+                  </div>
+
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold mb-1" for="t_norma">Norma / Classe</label>
+                    <input id="t_norma" type="text" class="form-control" placeholder="ex.: NBR 8160">
+                  </div>
+
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold mb-1" for="t_dn">Diâmetro nominal (DN)</label>
+                    <select id="t_dn" class="form-select">
+                      <option value="">Não sei / qualquer</option>
+                      <option value="50">DN 50 mm</option>
+                      <option value="75">DN 75 mm</option>
+                      <option value="100">DN 100 mm</option>
+                      <option value="150">DN 150 mm</option>
+                    </select>
+                  </div>
+
+                  <div class="mb-2">
+                    <label class="form-label small fw-bold mb-1" for="t_obs">Observações de campo / encaixe</label>
+                    <textarea id="t_obs" class="form-control" rows="3" placeholder="ex.: tipo de junta, profundidade, tampa"></textarea>
+                  </div>
+                </div>
+
+                <!-- Mensagem de validação do formulário (preenchida via textContent) -->
+                <div id="filtroErro" class="text-danger small mt-2" role="alert" hidden></div>
+
+                <!-- Ações do filtro -->
+                <div class="d-flex gap-2 mt-3">
+                  <button type="button" class="btn btn-eco-o" id="btnLimpar">
+                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Limpar
+                  </button>
+                  <button type="submit" class="btn btn-eco flex-fill" id="btnRecomendar">
+                    <i class="bi bi-search me-1" aria-hidden="true"></i>Ver recomendação
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Área de resultado da recomendação (4 estados gerenciados por resultado.js) -->
+          <div id="resultado" class="mt-3" aria-live="polite"></div>
+        </div>
+      </aside>
+
+      <!-- Grade de produtos da galeria (populada por resultado.js) -->
+      <div class="col-lg-8 col-xl-9 order-lg-1">
+        <div id="grade" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-2 row-cols-xl-4 g-4"></div>
+      </div>
+
+    </section>
+
+    <!-- TELA 2: MAPA DE CONEXÕES (ponto de montagem reservado para a Task 04) -->
+    <section id="mapa" hidden>
+      <button type="button" class="btn btn-link text-eco fw-bold text-decoration-none px-0" id="btnVoltarGaleria">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Voltar à galeria
+      </button>
+      <h2 id="mTitulo" class="h4 text-eco fw-bold mt-1"></h2>
+      <p class="text-body-secondary">
+        <i class="bi bi-hand-index me-1" aria-hidden="true"></i>Toque nos pontos numerados para ver o encaixe e as medidas.
+      </p>
+
+      <div class="row g-4 align-items-start">
+        <div class="col-lg-8">
+          <div class="card rounded-4 p-2 bg-body-tertiary">
+            <!-- Imagem e pontos posicionados em % dentro do mesmo contêiner relativo -->
+            <div id="mPalco" class="mapa-palco"></div>
+            <p class="small text-body-secondary mb-1 px-2 mt-2" id="mAviso"></p>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="lateral card rounded-4 p-3" id="lateral">
+            <p id="lVazio" class="text-body-secondary mb-0">
+              Toque em um ponto numerado para ver os detalhes.
+            </p>
+            <div id="lConteudo" hidden></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <button type="button" class="btn btn-eco-o" id="btnVoltarRec">
+          <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Voltar à recomendação
+        </button>
+        <a class="btn btn-eco" id="btnMapaZap" target="_blank" rel="noopener noreferrer" hidden>
+          <i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Falar com a Ecocaixas
+        </a>
+      </div>
+    </section>
+
   </main>
 </body>
 </html>
