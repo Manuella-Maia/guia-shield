@@ -1,0 +1,241 @@
+/* Página 404 inspirada no layout aprovado para MBR Shield. */
+body.pagina-404 {
+  min-height: 100vh;
+  color: #153947;
+  background: #fff;
+}
+
+body.pagina-404 > .topo,
+body.pagina-404 > .navbar-eco {
+  display: none;
+}
+
+.erro404__pagina {
+  min-height: 100vh;
+  padding: 0;
+}
+
+.erro404__cabecalho {
+  height: 64px;
+  padding: 0 clamp(24px, 3.55vw, 52px);
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #e6eaed;
+}
+
+.erro404__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #153947;
+  text-decoration: none;
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.erro404__marca svg {
+  width: 24px;
+  height: 28px;
+  fill: none;
+  stroke: #008da0;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.erro404 {
+  width: min(100% - 48px, 560px);
+  min-height: calc(100vh - 64px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40px 0 48px;
+}
+
+.erro404__ilustracao {
+  height: 82px;
+  margin-bottom: 20px;
+}
+
+.erro404__escudo {
+  width: 72px;
+  height: 84px;
+  color: #008da0;
+}
+
+.erro404__selo {
+  align-self: flex-start;
+  margin: 0 0 20px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  color: #007f91;
+  background: #e5f6f8;
+  font-size: 12px;
+  line-height: 1.25;
+  letter-spacing: 0.7px;
+  font-weight: 700;
+}
+
+.erro404__titulo {
+  max-width: 560px;
+  margin: 0 0 20px;
+  color: #153947;
+  font-size: clamp(28px, 2.35vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.35px;
+  font-weight: 700;
+}
+
+.erro404__descricao {
+  margin: 0 0 32px;
+  color: #506476;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.erro404__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.erro404__botao {
+  min-height: 45px;
+  padding: 0 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.erro404__botao--principal {
+  color: #fff;
+  background: #00899a;
+  border-color: #00899a;
+}
+
+.erro404__botao--principal:hover {
+  color: #fff;
+  background: #007783;
+  border-color: #007783;
+}
+
+.erro404__botao--principal span {
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.erro404__botao--secundario {
+  color: #153947;
+  background: #fff;
+  border-color: #b8c3cc;
+}
+
+.erro404__botao--secundario:hover {
+  background: #f5f8f9;
+  border-color: #8798a5;
+}
+
+.erro404__botao:focus-visible,
+.erro404__marca:focus-visible,
+.erro404__relatar:focus-visible {
+  outline: 3px solid #f2a900;
+  outline-offset: 3px;
+}
+
+.erro404__rodape {
+  margin-top: 48px;
+  padding-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid #e6eaed;
+  color: #526475;
+  font-size: 12px;
+}
+
+.erro404__rota {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.erro404__relatar {
+  flex: 0 0 auto;
+  color: #007f91;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .erro404__pagina {
+    min-height: 100svh;
+  }
+
+  .erro404__cabecalho {
+    height: 64px;
+    padding: 0 28px;
+  }
+
+  .erro404 {
+    width: auto;
+    min-height: calc(100svh - 64px);
+    margin: 0 24px;
+    justify-content: flex-start;
+    padding: 62px 0 36px;
+  }
+
+  .erro404__ilustracao {
+    height: 84px;
+    margin-bottom: 18px;
+  }
+
+  .erro404__selo {
+    margin-bottom: 20px;
+  }
+
+  .erro404__titulo {
+    margin-bottom: 20px;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+
+  .erro404__descricao {
+    margin-bottom: 32px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .erro404__acoes {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .erro404__botao {
+    width: 100%;
+    min-height: 45px;
+  }
+
+  .erro404__rodape {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 48px;
+    padding-top: 16px;
+  }
+}
