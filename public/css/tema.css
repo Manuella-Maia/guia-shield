@@ -5,3 +5,60 @@
   --eco-ok: #1a8f3c;
   --foco: #f2a900;
 }
+
+/* Cabeçalho institucional da casca SPA (baseado no protótipo Ecocaixas) */
+.topo {
+  position: relative;
+  background: #fff;
+  overflow: hidden;
+}
+
+.topo .arte {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.topo .container-xxl {
+  position: relative;
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
+}
+
+.logo-nome {
+  color: #1a5c1a;
+  font-weight: 400;
+  font-size: clamp(1.05rem, 2.2vw, 1.5rem);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.lema {
+  font-size: clamp(1.1rem, 2.2vw, 1.7rem);
+  font-weight: 700;
+  margin: 0;
+}
+
+/* Barra de navegação principal */
+.navbar-eco {
+  background: #d9d9d9;
+  font-size: 0.85rem;
+}
+
+.navbar-eco .nav-link {
+  color: #222;
+  font-weight: 700;
+  padding: 0.6rem 0.8rem;
+}
+
+.navbar-eco .nav-link.active {
+  color: #777;
+  font-weight: 400;
+}
+
+.navbar-eco .contato-info i {
+  color: var(--eco);
+}
