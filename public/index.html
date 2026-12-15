@@ -8,16 +8,75 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="/css/tema.css" rel="stylesheet">
+  <link href="/css/escolha.css" rel="stylesheet">
+  <link href="/css/montagem.css" rel="stylesheet">
+  <link href="/css/page404.css" rel="stylesheet">
+  <link href="/css/inicio.css" rel="stylesheet">
 </head>
 <body>
-  <main class="container py-5" id="root">
-    <h1 class="mb-4">Ecocaixas</h1>
-    <div class="list-group">
-      <a class="list-group-item list-group-item-action" href="/escolha/">
-        <i class="bi bi-search"></i> Guia de Escolha
+  <!-- Cabeçalho institucional fixo da SPA -->
+  <header class="topo border-bottom">
+    <svg class="arte" viewBox="0 0 1900 160" preserveAspectRatio="xMinYMax slice" fill="none" stroke="#333" stroke-width="1.5" aria-hidden="true">
+      <path d="M60 158 Q80 120 190 112 L230 40 L380 80 L370 110 Q500 100 600 130 Q760 90 830 118 Q1000 40 1100 80 Q1250 140 1390 158" />
+      <path d="M190 158V70L230 38 380 80V158M205 100h20v25h-20zM250 115h18v25h-18zM292 100h22v58M345 95h20v25h-20z" />
+      <path d="M310 5v28M330 5v28" />
+      <path d="M1390 158 Q1600 140 1830 156" />
+    </svg>
+    <div class="container-xxl d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="marca d-flex align-items-center gap-3 ms-lg-5 ps-lg-5">
+        <div>
+          <p class="logo-nome">ECOCAIXAS PRÉ-MOLDADOS LTDA</p>
+          <p class="small text-body-secondary mb-0">Artefatos de concreto pré-fabricados</p>
+        </div>
+      </div>
+      <div class="cabecalho-acoes text-end ms-auto">
+        <a class="btn btn-eco-o rounded-pill px-4" href="https://wa.me/5531988953637" target="_blank" rel="noopener noreferrer">
+          <i class="bi bi-whatsapp me-1" aria-hidden="true"></i>Contato
+        </a>
+        <p class="lema">Nossos rios agradecem</p>
+      </div>
+    </div>
+  </header>
+
+  <nav class="navbar navbar-expand-md navbar-eco" aria-label="Menu principal">
+    <div class="container-xxl">
+      <button class="navbar-toggler border-0 py-1" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
+        <i class="bi bi-list fs-3" aria-hidden="true"></i>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link" href="/">Início</a></li>
+          <li class="nav-item"><a class="nav-link" href="#">Sobre</a></li>
+          <li class="nav-item"><a class="nav-link" href="#">Produtos</a></li>
+          <li class="nav-item"><a class="nav-link" href="/escolha">Galeria</a></li>
+          <li class="nav-item"><a class="nav-link" href="#">Entre em contato</a></li>
+          <li class="nav-item"><a class="nav-link" href="#">Localização</a></li>
+        </ul>
+        <div class="contato-info d-flex flex-column flex-md-row gap-1 gap-md-4 py-2 py-md-0">
+          <span><i class="bi bi-envelope me-1" aria-hidden="true"></i>ecocaixas@yahoo.com.br</span>
+          <span><i class="bi bi-telephone me-1" aria-hidden="true"></i>31 3671-4912 / 31 98895-3637</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="inicio container" id="root">
+    <div class="inicio-intro">
+      <h1>Ecocaixas</h1>
+      <p>Selecione abaixo se deseja consultar especificações de instalação ou acessar a gestão interna.</p>
+    </div>
+    <div class="atalhos">
+      <a class="atalho atalho-cliente" href="/escolha/">
+        <div class="atalho-categoria"><span class="atalho-icone"><i class="bi bi-search" aria-hidden="true"></i></span><span>Cliente &amp; instalação</span></div>
+        <h2>Guia de Escolha</h2>
+        <p>Encontre o modelo ideal de caixa sifonada ou pré-moldado conforme a aplicação e confira o manual de instalação.</p>
+        <span class="atalho-link">Iniciar consulta <span aria-hidden="true">→</span></span>
       </a>
-      <a class="list-group-item list-group-item-action" href="/admin/">
-        <i class="bi bi-gear"></i> Central Administrativa
+      <a class="atalho atalho-admin" href="/admin/">
+        <div class="atalho-categoria"><span class="atalho-icone"><i class="bi bi-gear-wide-connected" aria-hidden="true"></i></span><span>Acesso restrito</span></div>
+        <h2>Central Administrativa</h2>
+        <p>Gerencie catálogos, visualize especificações técnicas aprovadas e acompanhe os registros do sistema.</p>
+        <span class="atalho-link">Acessar painel <span aria-hidden="true">→</span></span>
       </a>
     </div>
   </main>
