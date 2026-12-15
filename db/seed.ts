@@ -86,7 +86,7 @@ const ferramentasPara = (pesoKg: number): string[] =>
 type Guia = Pick<ProdutoSeed, 'mapa' | 'etapas' | 'faq'>;
 
 // Guia de montagem dos 5 produtos escolhidos
-function guia(tipo: 'passagem' | 'gordura', pesoKg: number, dn: string): Guia {
+function guia(slug: string, tipo: 'passagem' | 'gordura', pesoKg: number, dn: string): Guia {
   const gordura = tipo === 'gordura';
   const tampa = gordura ? 'Assenta sobre a borda da caixa e permite a limpeza.' : 'Tampa com grelha assentada sobre o caixilho.';
   const alertaPeso = pesoKg >= 150
@@ -115,7 +115,7 @@ function guia(tipo: 'passagem' | 'gordura', pesoKg: number, dn: string): Guia {
         checklist: [{ texto: 'Teste com água sem vazamento' }] },
       { titulo: 'Aterrar e instalar a tampa', texto: 'Aterre as laterais em camadas, compacte sem bater na caixa e assente a tampa.',
         checklist: [{ texto: 'Aterro feito em camadas' }, { texto: 'Tampa assentada e nivelada' }] },
-    ],
+    ].map((etapa, i) => ({ ...etapa, imagem: `${slug}-etapa-${i + 1}.webp` })),
     faq: [
       { pergunta: 'Posso instalar em área de carro?', palavrasChave: 'carro garagem veicular veiculo transito',
         resposta: 'Este modelo está cadastrado para áreas de pedestres. Para tráfego de veículos, consulte a Ecocaixas.' },
@@ -164,7 +164,7 @@ const passagens: ProdutoSeed[] = PASSAGEM.map(([slug, rotulo, lado, altura, peso
   ...(slug === 'caixa-40' ? { imagemMapa: `${slug}-mapa.webp` } : {}),
   pecas: [`Caixa ${lado}x${lado}x${altura} cm`, 'Tampa', 'Vedação para os tubos'],
   ferramentas: ferramentasPara(pesoKg), statusGuia: 'RASCUNHO',
-  ...(slug === 'caixa-40' ? guia('passagem', pesoKg, `DN ${dnMin} a ${dnMax}`) : semGuia()),
+  ...(slug === 'caixa-40' ? guia(slug, 'passagem', pesoKg, `DN ${dnMin} a ${dnMax}`) : semGuia()),
 }));
 
 // ---- Caixas de gordura: [volume, medida interna (ESTIMADA), peso, entradas, dnMin, dnMax, capacidade]
@@ -192,7 +192,7 @@ const gorduras: ProdutoSeed[] = GORDURA.map(([volume, medidaInterna, pesoKg, ent
     ...(comGuia ? { imagemMapa: `caixa-de-${volume}-mapa.webp` } : {}),
     pecas: [`Caixa de gordura ${volume} L`, 'Tampa', 'Conexão de saída sifonada', 'Vedação para os tubos'],
     ferramentas: ferramentasPara(pesoKg), statusGuia: 'RASCUNHO',
-    ...(comGuia ? guia('gordura', pesoKg, `DN ${dnMin} a ${dnMax}`) : semGuia()),
+    ...(comGuia ? guia(slug, 'gordura', pesoKg, `DN ${dnMin} a ${dnMax}`) : semGuia()),
   };
 });
 
@@ -424,3 +424,4 @@ principal()
     process.exitCode = 1;
   })
   .finally(() => encerrarPool());
+  
