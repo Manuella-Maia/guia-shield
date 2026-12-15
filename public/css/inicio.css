@@ -1,0 +1,58 @@
+/* Página inicial Ecocaixas */
+body:has(.inicio) { color: #242424; }
+
+.topo { min-height: 144px; border-bottom: 0 !important; }
+.topo .container-xxl { min-height: 144px; padding-top: 1rem; padding-bottom: 1rem; }
+.topo .marca { z-index: 1; }
+.topo .cabecalho-acoes { align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; }
+.topo .btn-eco-o { color: #246b31; border: 1px solid #246b31; background: rgba(255,255,255,.9); }
+.topo .btn-eco-o:hover { color: #fff; background: #246b31; }
+.topo .lema { margin-right: 10vw; margin-bottom: .2rem; }
+.navbar-eco .container-xxl { max-width: 1080px; }
+.navbar-eco .navbar-nav { flex-direction: row; }
+.navbar-eco .nav-link { white-space: nowrap; }
+.navbar-eco .contato-info { color: #555; font-size: .82rem; white-space: nowrap; }
+
+.inicio { max-width: 1040px; padding-top: 3.5rem; padding-bottom: 4rem; }
+.inicio-intro { margin-bottom: 2.5rem; }
+.inicio-intro h1 { margin: 0 0 .55rem; font-size: 2rem; line-height: 1.2; font-weight: 700; }
+.inicio-intro p { margin: 0; color: #626262; font-size: 1rem; }
+.atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.atalho { min-width: 0; min-height: 243px; display: flex; flex-direction: column; padding: 1.75rem; border: 1px solid #d0d0d0; border-radius: 9px; color: inherit; text-decoration: none; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+.atalho:hover, .atalho:focus-visible { color: inherit; border-color: #397849; box-shadow: 0 5px 18px rgba(25,65,35,.09); transform: translateY(-1px); }
+.atalho-cliente { border-color: #438451; }
+.atalho-categoria { display: flex; align-items: center; gap: .9rem; margin-bottom: 1.05rem; color: #276538; font-size: .72rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.atalho-admin .atalho-categoria { color: #555; }
+.atalho-icone { width: 48px; height: 48px; display: inline-grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: #e8f0e9; font-size: 1.1rem; }
+.atalho-admin .atalho-icone { background: #ededed; }
+.atalho h2 { margin: 0 0 .75rem; font-size: 1.25rem; font-weight: 700; }
+.atalho p { margin: 0 0 1rem; color: #626262; font-size: .9rem; line-height: 1.55; }
+.atalho-link { margin-top: auto; color: #236a31; font-size: .9rem; font-weight: 600; }
+.atalho-admin .atalho-link { color: #222; }
+
+@media (max-width: 767.98px) {
+  .topo { min-height: 120px; }
+  .topo .container-xxl { min-height: 120px; padding: 1rem; align-items: flex-start !important; }
+  .topo .marca { max-width: calc(100% - 8.5rem); margin: 0 !important; padding: 0 !important; }
+  .logo-nome { font-size: 1rem; }
+  .topo .cabecalho-acoes { position: absolute; top: 1rem; right: 1rem; bottom: 0; }
+  .topo .cabecalho-acoes .btn { padding: .45rem .85rem !important; margin: 0; }
+  .topo .lema { position: absolute; left: 1rem; right: 1rem; bottom: .8rem; margin: 0; text-align: left; font-size: 1rem; }
+  .topo .arte { opacity: .32; }
+  .navbar-eco .container-xxl { flex-wrap: wrap; }
+  .navbar-eco .navbar-toggler { margin-left: -.25rem; }
+  .navbar-eco .navbar-collapse { flex-basis: 100%; padding-bottom: .5rem; }
+  .navbar-eco .navbar-nav { flex-direction: column; }
+  .navbar-eco .nav-link { padding: .55rem .25rem; }
+  .navbar-eco .contato-info { flex-direction: column !important; white-space: normal; padding: .65rem .25rem !important; border-top: 1px solid rgba(0,0,0,.1); }
+  .inicio { padding: 2rem 1rem 3rem; }
+  .inicio-intro { margin-bottom: 1.75rem; }
+  .inicio-intro h1 { font-size: 1.7rem; margin-bottom: .55rem; }
+  .inicio-intro p { font-size: 1rem; line-height: 1.5; }
+  .atalhos { grid-template-columns: 1fr; gap: 1rem; }
+  .atalho { min-height: 0; padding: 1.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atalho { transition: none; }
+}
