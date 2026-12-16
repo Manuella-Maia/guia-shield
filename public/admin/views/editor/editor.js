@@ -2,14 +2,14 @@ import { api } from '../../../js/api.js';
 import { renderDados } from './dados.js';
 import { renderEtapas } from './etapas.js';
 import { renderFaq } from './faq.js';
-import { renderPublicar } from './publicar.js';
+import { carregarPreviaGuia, renderPublicar } from './publicar.js';
 
 const SECOES_EDITOR = [
   { id: 'dados', rotulo: 'Dados técnicos', icone: 'bi-card-list' },
   { id: 'etapas', rotulo: 'Montagem', icone: 'bi-tools' },
   { id: 'faq', rotulo: 'FAQ', icone: 'bi-question-circle' },
+  { id: 'publicar', rotulo: 'Revisão e publicação', icone: 'bi-check2-circle' },
   { id: 'qrcode', rotulo: 'QR Code', icone: 'bi-qr-code' },
-  { id: 'publicar', rotulo: 'Publicar', icone: 'bi-cloud-arrow-up' },
 ];
 
 /** Cria elementos do editor usando texto seguro para os dados recebidos da API. */
@@ -27,11 +27,8 @@ function obterMensagemErro(erro) {
 }
 
 /** Monta título, ação de retorno e status atual do guia. */
-function criarCabecalhoEditor(produto, voltarAoCatalogo) {
+function criarCabecalhoEditor(produto) {
   const cabecalho = criarElemento('header', 'admin-editor-heading');
-  const botaoVoltar = criarElemento('button', 'admin-back-link', '← Catálogo');
-  botaoVoltar.type = 'button';
-  botaoVoltar.addEventListener('click', voltarAoCatalogo);
 
   const grupoTitulo = criarElemento('div', 'editor-title-group');
   grupoTitulo.append(
@@ -40,12 +37,31 @@ function criarCabecalhoEditor(produto, voltarAoCatalogo) {
   );
 
   // O rótulo e a cor do status derivam do estado recebido, sem inferência local adicional.
-  const publicado = produto.statusGuia === 'PUBLICADO';
-  const classeStatus = publicado ? 'published' : '';
-  const rotuloStatus = publicado ? 'Publicado' : 'Rascunho';
-  const indicadorStatus = criarElemento('span', `admin-status editor-status ${classeStatus}`, rotuloStatus);
+  const indicadorStatus = criarElemento('span', 'admin-status editor-status is-saved', '✓ Salvo');
+  const acoes = criarElemento('div', 'editor-heading-actions');
+  const botaoPrevia = criarElemento('button', 'admin-button secondary editor-preview-button', 'Pré-visualizar');
+  botaoPrevia.type = 'button';
+  const retornoPrevia = criarElemento('p', 'editor-preview-feedback');
+  retornoPrevia.hidden = true;
+  botaoPrevia.addEventListener('click', async () => {
+    botaoPrevia.disabled = true;
+    retornoPrevia.hidden = true;
+    try {
+      await carregarPreviaGuia(produto);
+    } catch (erro) {
+      if (erro?.status === 401) {
+        window.dispatchEvent(new CustomEvent('admin:unauthorized'));
+      } else {
+        retornoPrevia.textContent = 'Não foi possível abrir a prévia. Tente novamente.';
+        retornoPrevia.hidden = false;
+      }
+    } finally {
+      botaoPrevia.disabled = false;
+    }
+  });
+  acoes.append(indicadorStatus, botaoPrevia, retornoPrevia);
 
-  cabecalho.append(botaoVoltar, grupoTitulo, indicadorStatus);
+  cabecalho.append(grupoTitulo, acoes);
   return { cabecalho, indicadorStatus };
 }
 
@@ -132,14 +148,29 @@ function renderizarSecao(nomeSecao, contexto) {
   if (nomeSecao === 'etapas') {
     return renderEtapas(container, produto, (novoDetalhe) => {
       atualizarDetalhe(novoDetalhe);
-      indicadorStatus.textContent = novoDetalhe.produto.statusGuia === 'PUBLICADO' ? 'Publicado' : 'Rascunho';
+      indicadorStatus.textContent = '✓ Salvo';
     }, { aoNaoAutorizado });
   }
   if (nomeSecao === 'faq') {
     return renderFaq(container, produto, atualizarDetalhe, { aoNaoAutorizado });
   }
   if (nomeSecao === 'qrcode') renderQrCode(container, detalhe.produto);
-  if (nomeSecao === 'publicar') renderPublicar(container, detalhe.produto);
+  if (nomeSecao === 'publicar') {
+    return renderPublicar(container, detalhe.produto, (produtoAtualizado) => {
+      // Atualiza somente o status, preservando etapas e FAQ que já estão no detalhe compartilhado.
+      atualizarDetalhe({ ...detalhe, produto: { ...detalhe.produto, ...produtoAtualizado } });
+      const publicado = produtoAtualizado.statusGuia === 'PUBLICADO';
+      indicadorStatus.textContent = '✓ Salvo';
+      indicadorStatus.classList.add('is-saved');
+    }, {
+      aoNaoAutorizado,
+      aoIrParaEtapa: async (ordem) => {
+        await selecionarSecao('etapas');
+        container.querySelector(`[data-etapa-ordem="${ordem}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
+      aoIrParaDados: () => { void selecionarSecao('dados'); },
+    });
+  }
   return undefined;
 }
 
@@ -152,7 +183,7 @@ export async function renderEditor(container, produtoOuId, aoVoltar = () => {}, 
     // Este detalhe fornece nome/status e é atualizado após os PUTs para sincronizar as abas.
     let detalhe = await api.get(`/api/admin/produtos/${idProduto}`);
     const editor = criarElemento('section', 'admin-editor');
-    const { cabecalho, indicadorStatus } = criarCabecalhoEditor(detalhe.produto, aoVoltar);
+    const { cabecalho, indicadorStatus } = criarCabecalhoEditor(detalhe.produto);
     const navegacaoAbas = criarElemento('nav', 'admin-tabs');
     const conteudoAba = criarElemento('section', 'admin-tab-content');
     editor.append(cabecalho, navegacaoAbas, conteudoAba);
@@ -173,6 +204,7 @@ export async function renderEditor(container, produtoOuId, aoVoltar = () => {}, 
         atualizarDetalhe: (novoDetalhe) => { detalhe = novoDetalhe; },
         indicadorStatus,
         aoNaoAutorizado,
+        selecionarSecao,
       };
       await renderizarSecao(nomeSecao, contexto);
 
