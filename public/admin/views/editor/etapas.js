@@ -1,6 +1,7 @@
 import { api } from '../../../js/api.js';
 
 const LIMITE_ITENS_CHECKLIST = 15;
+const LIMITE_ETAPAS = 30;
 const LIMITE_CARACTERES_CHECKLIST = 200;
 const LIMITE_CARACTERES_TITULO = 120;
 const LIMITE_CARACTERES_TEXTO = 4000;
@@ -66,10 +67,18 @@ function validarEtapa(etapa) {
   return erros;
 }
 
+/** Garante que a coleção completa não exceda o limite aceito pelo endpoint. */
+export function validarQuantidadeEtapas(quantidade) {
+  return quantidade > LIMITE_ETAPAS
+    ? `O guia aceita até ${LIMITE_ETAPAS} etapas. Remova uma etapa antes de adicionar outra.`
+    : null;
+}
+
 /** Desenha o resumo da etapa e seus botões, bloqueando ações em guias publicados. */
 function criarCartaoEtapa(etapa, indice, detalhe, callbacks) {
   const { editarEtapa, excluirEtapa, moverEtapa, somenteLeitura } = callbacks;
   const cartao = criarElemento('article', 'admin-step-card');
+  cartao.dataset.etapaOrdem = String(etapa.ordem);
   const cabecalho = criarElemento('div', 'admin-step-heading');
   cabecalho.append(criarElemento('span', 'admin-step-number', String(indice + 1)));
 
@@ -310,6 +319,13 @@ export async function renderEtapas(container, produto, aoSalvar = () => {}, { ao
     const novasEtapas = [...detalhe.etapas];
     if (indiceEmEdicao < 0) novasEtapas.push(etapa);
     else novasEtapas[indiceEmEdicao] = etapa;
+
+    const mensagemLimite = validarQuantidadeEtapas(novasEtapas.length);
+    if (mensagemLimite) {
+      listaErros.append(criarElemento('p', 'is-error', mensagemLimite));
+      return;
+    }
+
     await salvarEtapas(novasEtapas);
   });
   botaoCancelar.addEventListener('click', limparFormulario);
