@@ -1,0 +1,48 @@
+/* Conteúdo compartilhado entre o guia aberto ao público e a prévia administrativa. */
+.guia-publico-container { width: min(100% - 28px, 980px); margin: 32px auto 64px; }
+.guia-visualizacao { display: grid; gap: 22px; color: #263b4b; }
+.guia-aviso-previa { padding: 12px 16px; border: 1px solid #8fd3dd; border-radius: 10px; color: #075e6b; background: #e9faff; line-height: 1.45; }
+.guia-cabecalho, .guia-lista-card, .guia-etapa-card { min-width: 0; padding: 22px; border: 1px solid #d9e2e8; border-radius: 14px; background: #fff; }
+.guia-cabecalho { border-top: 4px solid #008293; }
+.guia-identificador { margin: 0 0 4px; color: #64748b; font-size: .84rem; font-weight: 700; }
+.guia-cabecalho h1 { margin: 0; color: #0e3342; font-size: clamp(1.5rem, 4vw, 2.2rem); overflow-wrap: anywhere; }
+.guia-resumo { display: flex; flex-wrap: wrap; gap: 12px 26px; margin: 18px 0 0; }
+.guia-resumo-item dt { color: #64748b; font-size: .8rem; }
+.guia-resumo-item dd { margin: 2px 0 0; color: #0e3342; font-weight: 700; }
+.guia-imagem-produto, .guia-etapa-imagem { display: block; width: 100%; max-height: 420px; border-radius: 12px; object-fit: contain; background: #f4f7f9; }
+.guia-materiais { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.guia-lista-card h2, .guia-etapas > h2 { margin: 0 0 12px; color: #0e3342; font-size: 1.15rem; }
+.guia-lista-card ul, .guia-checklist ul { display: grid; gap: 8px; margin: 0; padding-left: 21px; line-height: 1.5; }
+.guia-texto-suave { margin: 0; color: #64748b; }
+.guia-etapas { display: grid; gap: 14px; }
+.guia-etapas > h2 { margin-bottom: 0; font-size: 1.35rem; }
+.guia-etapa-card { display: grid; gap: 14px; }
+.guia-etapa-cabecalho { display: flex; align-items: center; gap: 12px; }
+.guia-etapa-numero { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 50%; color: #fff; background: #0e3342; font-weight: 800; }
+.guia-etapa-cabecalho h3 { margin: 0; color: #0e3342; font-size: 1.12rem; overflow-wrap: anywhere; }
+.guia-etapa-texto { margin: 0; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.guia-etapa-alerta { margin: 0; padding: 12px 14px; border-left: 4px solid #d39a1d; border-radius: 7px; color: #684800; background: #fff6dd; }
+.guia-etapa-alerta p { margin: 3px 0 0; }
+.guia-checklist { padding: 15px; border-radius: 9px; background: #f0f4f8; }
+.guia-checklist h4 { margin: 0 0 10px; color: #0e3342; font-size: .98rem; }
+.guia-etapa-imagem { max-height: 340px; }
+.guia-carregando, .guia-erro { width: min(100% - 28px, 760px); margin: 36px auto; padding: 18px; border-radius: 10px; background: #f0f4f8; }
+.guia-erro { color: #8b2923; background: #fff3f2; }
+
+/* A janela da prévia ocupa o espaço disponível e permite rolagem em telas pequenas. */
+.admin-preview-dialog { width: min(920px, calc(100% - 24px)); max-width: none; max-height: min(92vh, 1000px); padding: 0; border: 0; border-radius: 16px; color: #263b4b; background: #f3f6fa; box-shadow: 0 18px 60px rgba(14, 51, 66, .28); }
+.admin-preview-dialog::backdrop { background: rgba(8, 28, 38, .7); }
+.admin-preview-heading { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px; border-bottom: 1px solid #d9e2e8; background: #fff; }
+.admin-preview-heading h2 { margin: 0; color: #0e3342; font-size: 1.05rem; }
+.admin-preview-heading .admin-button { flex: 0 0 auto; }
+.admin-preview-content { max-height: calc(92vh - 64px); overflow: auto; padding: 20px; }
+.admin-preview-content .guia-visualizacao { max-width: 760px; margin: 0 auto; }
+
+/* Evita que os cartões de materiais fiquem estreitos no celular. */
+@media (max-width: 600px) {
+  .guia-publico-container { margin-top: 20px; }
+  .guia-materiais { grid-template-columns: 1fr; }
+  .guia-cabecalho, .guia-lista-card, .guia-etapa-card { padding: 16px; }
+  .admin-preview-heading { align-items: flex-start; flex-direction: column; }
+  .admin-preview-content { max-height: calc(92vh - 110px); padding: 12px; }
+}
