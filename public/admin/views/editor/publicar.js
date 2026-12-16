@@ -1,1 +1,1 @@
-// Aba de publicacao e QR Code. Frente: C.
+export function renderPublicar(container, produto) { container.textContent = 'Em breve'; }
