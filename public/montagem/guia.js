@@ -249,6 +249,10 @@ export async function renderizar({ container, params } = {}) {
     itensVerificacaoMarcados: [],
     enviando: false,
   };
+  let controladorAssistente = null;
+  let promessaAssistente = null;
+  let integracaoAgendada = false;
+  let assistenteAtivo = true;
 
   carregarEstilosDoGuia();
   document.title = 'Guia de Montagem | Ecocaixas';
@@ -277,7 +281,58 @@ export async function renderizar({ container, params } = {}) {
       aoRecomecar: recomecarMontagem,
     });
 
-    // Ponto futuro do assistente: guia, instalação e etapa atual já estão disponíveis aqui.
+    integrarAssistente();
+  }
+
+  /**
+   * Carrega o módulo auxiliar sem permitir que uma falha afete o fluxo do guia.
+   * @returns {void}
+   */
+  function integrarAssistente() {
+    if (!assistenteAtivo) return;
+    if (controladorAssistente) {
+      controladorAssistente.renderizar();
+      return;
+    }
+
+    if (!promessaAssistente) {
+      promessaAssistente = import('./assistente.js')
+        .then(({ criarAssistente }) => {
+          if (!assistenteAtivo) return null;
+          controladorAssistente = criarAssistente({ container, obterContexto: obterContextoAssistente });
+          return controladorAssistente;
+        })
+        .catch(() => {
+          console.warn('O painel de ajuda não pôde ser carregado; o guia continua disponível.');
+          return null;
+        });
+    }
+
+    if (integracaoAgendada) return;
+    integracaoAgendada = true;
+    promessaAssistente.then((controlador) => {
+      if (assistenteAtivo && controlador && renderizacaoContinuaAtiva(sequenciaAtual)) {
+        controlador.renderizar();
+      }
+    });
+  }
+
+  /**
+   * Fornece ao assistente o estado atual sem delegar a ele o progresso da montagem.
+   * @returns {Object} Guia, instalação e etapa confirmada pelo servidor.
+   */
+  function obterContextoAssistente() {
+    const etapas = Array.isArray(guia?.etapas) ? guia.etapas : [];
+    const etapaAtual = Number(estado.instalacao?.etapaAtual);
+    const etapa = estado.instalacao?.concluida !== true
+      ? etapas.find((item) => Number(item.ordem) === etapaAtual)
+      : null;
+    return {
+      guia,
+      instalacao: estado.instalacao,
+      identificador: estado.identificador,
+      etapa: etapa || null,
+    };
   }
 
   /**
@@ -440,6 +495,8 @@ export async function renderizar({ container, params } = {}) {
   atualizarTela();
 
   return () => {
+    assistenteAtivo = false;
+    controladorAssistente?.desmontar();
     if (renderizacaoContinuaAtiva(sequenciaAtual)) sequenciaRenderizacao += 1;
   };
 }
