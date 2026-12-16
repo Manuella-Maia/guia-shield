@@ -67,15 +67,15 @@ export function criarApp() {
 
   // A casca administrativa pode ser pública, mas iniciar uma rota protegida sem sessão
   // deve cair diretamente no login. O hash não chega ao servidor na requisição HTTP.
-  app.get(['/admin', '/admin/', '/admin/index.html'], (req, res, next) => {
-    if (req.session?.usuarioId) {
-      next();
-      return;
-    }
+  // app.get(['/admin', '/admin/', '/admin/index.html'], (req, res, next) => {
+  //   if (req.session?.usuarioId) {
+  //     next();
+  //     return;
+  //   }
 
-    res.setHeader('Cache-Control', 'no-store');
-    res.redirect(302, '/admin#/login');
-  });
+  //   res.setHeader('Cache-Control', 'no-store');
+  //   res.redirect(302, '/admin#/login');
+  // });
 
   // 4. Estáticos: public/ e SOMENTE uploads/imagens (nunca uploads/ inteira nem manuais)
   app.use(express.static(path.resolve(process.cwd(), 'public')));
