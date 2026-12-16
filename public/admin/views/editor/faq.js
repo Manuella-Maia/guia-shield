@@ -1,6 +1,18 @@
 import { api } from '../../../js/api.js';
 
 const LIMITES_FAQ = { pergunta: 200, palavrasChave: 300, resposta: 4000, fonte: 100 };
+const LIMITE_PERGUNTAS_FAQ = 30;
+
+/** Replica a normalização do servidor para detectar palavras-chave sem termos válidos. */
+function normalizarPalavrasChave(texto) {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 /** Cria elementos de interface mantendo conteúdo recebido como texto simples. */
 function criarElemento(tag, classe = '', texto) {
@@ -68,17 +80,26 @@ function extrairDadosFormulario(controles) {
 }
 
 /** Retorna erros associados ao nome do campo para destacar cada controle inválido. */
-function validarPergunta(dados) {
+export function validarPergunta(dados) {
   // Cada erro guarda o nome do controle para exibir a mensagem global e marcar o campo correspondente.
   const erros = [];
   if (!dados.pergunta) erros.push(['pergunta', 'Informe a pergunta.']);
   if (dados.pergunta.length > LIMITES_FAQ.pergunta) erros.push(['pergunta', `Use até ${LIMITES_FAQ.pergunta} caracteres.`]);
-  if (!dados.palavrasChave) erros.push(['palavrasChave', 'Informe ao menos uma palavra-chave.']);
+  if (!normalizarPalavrasChave(dados.palavrasChave)) {
+    erros.push(['palavrasChave', 'Informe ao menos uma palavra-chave válida (letras ou números).']);
+  }
   if (dados.palavrasChave.length > LIMITES_FAQ.palavrasChave) erros.push(['palavrasChave', `Use até ${LIMITES_FAQ.palavrasChave} caracteres.`]);
   if (!dados.resposta) erros.push(['resposta', 'Informe a resposta.']);
   if (dados.resposta.length > LIMITES_FAQ.resposta) erros.push(['resposta', `Use até ${LIMITES_FAQ.resposta} caracteres.`]);
   if (dados.fonte?.length > LIMITES_FAQ.fonte) erros.push(['fonte', `Use até ${LIMITES_FAQ.fonte} caracteres.`]);
   return erros;
+}
+
+/** Garante que a coleção completa respeite o máximo aceito pelo endpoint. */
+export function validarQuantidadePerguntas(quantidade) {
+  return quantidade > LIMITE_PERGUNTAS_FAQ
+    ? `O FAQ aceita até ${LIMITE_PERGUNTAS_FAQ} perguntas. Remova uma pergunta antes de adicionar outra.`
+    : null;
 }
 
 /** Carrega, lista e permite incluir, editar ou remover perguntas do FAQ do produto. */
@@ -233,6 +254,15 @@ export async function renderFaq(container, produto, aoSalvar = () => {}, { aoNao
     const novasPerguntas = [...detalhe.faq];
     if (indiceEmEdicao < 0) novasPerguntas.push(dados);
     else novasPerguntas[indiceEmEdicao] = { ...dados, id: detalhe.faq[indiceEmEdicao].id };
+
+    const mensagemLimite = validarQuantidadePerguntas(novasPerguntas.length);
+    if (mensagemLimite) {
+      const mensagem = mensagemLimite;
+      listaErros.append(criarElemento('p', 'is-error', mensagem));
+      mostrarFeedback(mensagem, true);
+      return;
+    }
+
     await salvarPerguntas(novasPerguntas);
   });
 
