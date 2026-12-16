@@ -4,12 +4,13 @@
 // O servidor sempre responde erros como { erro: { codigo, mensagem, campos? } }.
 
 export class ErroApi extends Error {
-  constructor(status, codigo, mensagem, campos) {
+  constructor(status, codigo, mensagem, campos, pendencias) {
     super(mensagem);
     this.name = 'ErroApi';
     this.status = status; // 0 = não chegou ao servidor
     this.codigo = codigo;
     this.campos = campos; // lista de campos inválidos (erro 400 de validação)
+    this.pendencias = pendencias; // lista da validação de publicação (erro 422)
   }
 }
 
@@ -34,7 +35,7 @@ async function requisitar(metodo, caminho, opcoes) {
 
   if (!resposta.ok) {
     const e = (dados && dados.erro) || {};
-    throw new ErroApi(resposta.status, e.codigo || 'ERRO', e.mensagem || 'Erro inesperado.', e.campos);
+    throw new ErroApi(resposta.status, e.codigo || 'ERRO', e.mensagem || 'Erro inesperado.', e.campos, e.pendencias);
   }
   return dados;
 }
