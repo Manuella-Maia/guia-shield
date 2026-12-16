@@ -2,6 +2,7 @@ import { api } from '../../js/api.js';
 
 const MENSAGEM_CREDENCIAIS = 'E-mail ou senha incorretos.';
 
+/** Cria elementos da tela de acesso com texto simples, sem interpolar HTML. */
 function criarElemento(tag, classe, texto) {
   const elemento = document.createElement(tag);
   if (classe) elemento.className = classe;
@@ -9,6 +10,7 @@ function criarElemento(tag, classe, texto) {
   return elemento;
 }
 
+/** Converte status HTTP em mensagens próprias para o formulário de login. */
 function mensagemDoErro(erro) {
   if (erro?.status === 401) return MENSAGEM_CREDENCIAIS;
   if (erro?.status === 429) return 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
@@ -17,6 +19,7 @@ function mensagemDoErro(erro) {
   return 'Não foi possível entrar agora. Tente novamente em instantes.';
 }
 
+/** Monta o campo de e-mail com atributos de validação e preenchimento automático. */
 function criarCampoEmail() {
   const grupo = criarElemento('div', 'login-field');
   const label = criarElemento('label', '', 'E-mail');
@@ -36,6 +39,7 @@ function criarCampoEmail() {
   return { grupo, input };
 }
 
+/** Monta o campo de senha, botão de visibilidade e rótulos acessíveis. */
 function criarCampoSenha() {
   const grupo = criarElemento('div', 'login-field');
   const label = criarElemento('label', '', 'Senha');
@@ -51,6 +55,7 @@ function criarCampoSenha() {
   input.placeholder = 'Digite sua senha';
   input.required = true;
 
+  // O botão controla o input associado e expõe seu estado a leitores de tela.
   const botaoAlternar = criarElemento('button', 'password-toggle');
   botaoAlternar.type = 'button';
   botaoAlternar.setAttribute('aria-label', 'Mostrar senha');
@@ -67,7 +72,9 @@ function criarCampoSenha() {
   return { grupo, input, botaoAlternar, icone };
 }
 
+/** Constrói a estrutura visual do login e devolve referências aos controles interativos. */
 function criarTela(container) {
+  // O painel de marca e o painel de formulário ficam separados para estilização responsiva.
   const shell = criarElemento('section', 'login-shell');
   shell.setAttribute('aria-label', 'Acesso administrativo MBR Shield');
 
@@ -101,6 +108,7 @@ function criarTela(container) {
   const titulo = criarElemento('h2', '', 'Acesse o painel');
   titulo.id = 'login-title';
 
+  // A validação e o feedback são controlados por JavaScript para manter mensagens consistentes.
   const formulario = criarElemento('form', 'login-form');
   formulario.noValidate = true;
 
@@ -131,6 +139,7 @@ function criarTela(container) {
   container.className = 'admin-root';
   container.replaceChildren(shell);
 
+  // Retornar referências evita procurar novamente os controles dentro do DOM.
   return {
     formulario,
     email: campoEmail.input,
@@ -144,6 +153,7 @@ function criarTela(container) {
   };
 }
 
+/** Registra eventos do formulário e devolve função para removê-los ao sair da tela. */
 export function renderizarLogin(container) {
   const tela = criarTela(container);
   const {
@@ -158,6 +168,7 @@ export function renderizarLogin(container) {
     feedback,
   } = tela;
 
+  // Funções locais mantêm feedback e estado de carregamento uniformes no fluxo inteiro.
   const mostrarFeedback = (mensagem, tipo = 'error') => {
     feedback.textContent = mensagem;
     feedback.className = `login-feedback is-${tipo}`;
@@ -178,6 +189,7 @@ export function renderizarLogin(container) {
   };
 
   const aoAlternarSenha = () => {
+    // Além da aparência, atualiza tipo, rótulo acessível e foco do campo.
     const visivel = senha.type === 'password';
     senha.type = visivel ? 'text' : 'password';
     const descricao = visivel ? 'Ocultar senha' : 'Mostrar senha';
@@ -191,21 +203,26 @@ export function renderizarLogin(container) {
   const aoEnviar = async (evento) => {
     evento.preventDefault();
     if (botaoEnviar.disabled) return;
+
+    // Limpa o resultado anterior antes de verificar os dados locais.
     limparFeedback();
 
     const emailInformado = email.value.trim();
     const senhaInformada = senha.value;
 
+    // Evita chamada de rede quando algum campo obrigatório estiver vazio.
     if (!emailInformado || !senhaInformada) {
       mostrarFeedback('Informe seu e-mail e sua senha.');
       (!emailInformado ? email : senha).focus();
       return;
     }
 
+    // Desativa envios repetidos enquanto o servidor verifica as credenciais.
     definirCarregamento(true);
     let loginConfirmado = false;
 
     try {
+      // O backend controla a sessão; a senha não é mantida após o resultado da requisição.
       const resposta = await api.post('/api/admin/login', {
         email: emailInformado,
         senha: senhaInformada,
@@ -222,6 +239,7 @@ export function renderizarLogin(container) {
       mostrarFeedback(mensagemDoErro(erro));
       senha.focus();
     } finally {
+      // Restaura o botão em falhas e mantém bloqueado depois de um login confirmado.
       definirCarregamento(false);
       if (loginConfirmado) {
         botaoEnviar.disabled = true;
@@ -233,6 +251,7 @@ export function renderizarLogin(container) {
   botaoAlternar.addEventListener('click', aoAlternarSenha);
   formulario.addEventListener('submit', aoEnviar);
 
+  // A desmontagem remove os handlers para evitar duplicação ao voltar ao login.
   return () => {
     botaoAlternar.removeEventListener('click', aoAlternarSenha);
     formulario.removeEventListener('submit', aoEnviar);
