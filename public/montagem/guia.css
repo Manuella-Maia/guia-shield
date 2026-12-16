@@ -377,3 +377,199 @@ body:has(.guia-app) #root {
   .guia-detalhes-etapa { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .guia-conteudo-etapa .guia-imagem-etapa { min-height: 190px; max-height: 300px; }
 }
+
+/* Assistente do guia: estilos limitados ao cabeçalho e ao diálogo da montagem. */
+.guia-app .guia-faixa-contexto { justify-content: space-between; }
+.assistente-botao-ajuda {
+  display: inline-flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 9px 17px;
+  border: 1px solid #00a9c0;
+  border-radius: 999px;
+  color: #073746;
+  background: #00a9c0;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.assistente-botao-ajuda:hover { transform: translateY(-1px); border-color: #20bfd0; background: #20bfd0; box-shadow: 0 4px 11px rgba(0, 0, 0, .15); }
+.assistente-botao-ajuda:focus-visible,
+.assistente-dialogo button:focus-visible,
+.assistente-dialogo a:focus-visible,
+.assistente-dialogo textarea:focus-visible { outline: 3px solid #f0aa32; outline-offset: 3px; }
+.assistente-dialogo {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(100vw, 440px);
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: #183847;
+  background: #f2f5f7;
+  box-shadow: -12px 0 35px rgba(16, 55, 68, .18);
+}
+.assistente-dialogo::backdrop { background: rgba(14, 38, 48, .5); }
+.assistente-painel { display: flex; width: 100%; height: 100%; min-height: 0; flex-direction: column; background: #f2f5f7; }
+.assistente-cabecalho {
+  position: relative;
+  display: flex;
+  min-height: 76px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 20px;
+  color: #fff;
+  background: #103744;
+}
+.assistente-cabecalho-identificacao { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.assistente-cabecalho-identificacao > .bi { color: #45c5d5; font-size: 1.55rem; }
+.assistente-cabecalho-identificacao > div { display: grid; gap: 3px; }
+.assistente-cabecalho-identificacao strong { font-size: 1rem; }
+.assistente-cabecalho-identificacao span { color: #c7dce2; font-size: .78rem; }
+.assistente-fechar {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 50%;
+  color: #fff;
+  background: transparent;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.assistente-fechar:hover { background: rgba(255, 255, 255, .12); }
+.assistente-cabecalho .assistente-contexto {
+  position: absolute;
+  right: 0;
+  bottom: -42px;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  margin: 0;
+  padding: 9px 20px;
+  overflow: hidden;
+  color: #315564;
+  background: #e6eff2;
+  font-size: .79rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistente-ajuda-conteudo { display: grid; align-content: start; gap: 14px; padding: 26px 20px 28px; overflow-y: auto; }
+.assistente-introducao { margin: 0 0 4px; color: #526675; font-size: .93rem; line-height: 1.5; }
+.assistente-cartao {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 17px 16px;
+  border: 1px solid #d2dfe5;
+  border-radius: 12px;
+  background: #fff;
+}
+.assistente-cartao > .bi { color: #008b98; font-size: 1.4rem; text-align: center; }
+.assistente-cartao-texto { display: grid; gap: 5px; min-width: 0; }
+.assistente-cartao-texto strong { color: #103744; font-size: .93rem; }
+.assistente-cartao-texto span { color: #5e6c78; font-size: .8rem; line-height: 1.4; }
+.assistente-cartao > button,
+.assistente-cartao > .assistente-link-contato { grid-column: 2; justify-self: start; }
+.assistente-cartao > button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border: 1px solid #008b98;
+  border-radius: 8px;
+  color: #fff;
+  background: #008b98;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.assistente-cartao > button:hover { background: #007986; }
+.assistente-cartao-principal { border-color: #008b98; background: #e8f7f8; }
+.assistente-cartao-principal > .bi { color: #007f8b; }
+.assistente-nota-ajuda { margin: 0; color: #667984; font-size: .76rem; line-height: 1.5; }
+.assistente-link-contato {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid #008b98;
+  border-radius: 8px;
+  color: #007985;
+  background: #fff;
+  font-size: .8rem;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+}
+.assistente-link-contato:hover { border-color: #007986; color: #fff; background: #007986; }
+.assistente-chat { display: flex; min-height: 0; flex: 1; flex-direction: column; padding-top: 42px; }
+.assistente-historico { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 16px; padding: 20px; overflow-y: auto; overscroll-behavior: contain; }
+.assistente-mensagem { display: grid; max-width: 94%; gap: 7px; align-self: flex-start; }
+.assistente-mensagem-usuario { align-self: flex-end; }
+.assistente-balao { margin: 0; padding: 12px 14px; border: 1px solid #d9e3e7; border-radius: 12px 12px 12px 3px; color: #254453; background: #fff; font-size: .9rem; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.assistente-mensagem-usuario .assistente-balao { border-color: #008b98; border-radius: 12px 12px 3px 12px; color: #fff; background: #008b98; }
+.assistente-origem { padding-left: 4px; color: #687984; font-size: .72rem; }
+.assistente-aviso-encaminhamento { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; gap: 9px; padding: 12px; border-left: 3px solid #ed9900; border-radius: 8px; color: #67420a; background: #fff3df; font-size: .8rem; line-height: 1.45; }
+.assistente-aviso-encaminhamento > .bi { color: #ca7800; font-size: 1.05rem; }
+.assistente-aviso-encaminhamento .assistente-link-contato { grid-column: 2; justify-self: start; }
+.assistente-digitando { margin: 0; color: #667984; font-size: .82rem; font-style: italic; }
+.assistente-sugestoes { display: flex; flex: 0 0 auto; gap: 9px; padding: 12px 18px; overflow-x: auto; border-top: 1px solid #d8e1e5; scrollbar-width: thin; }
+.assistente-sugestao { min-height: 38px; flex: 0 0 auto; padding: 8px 12px; border: 1px solid #9bb3bd; border-radius: 999px; color: #254958; background: #fff; font: inherit; font-size: .76rem; cursor: pointer; }
+.assistente-sugestao:hover:not(:disabled) { border-color: #008b98; color: #006f79; background: #e5f4f6; }
+.assistente-sugestao:disabled { opacity: .55; cursor: not-allowed; }
+.assistente-compositor { flex: 0 0 auto; padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #d8e1e5; background: #fff; }
+.assistente-formulario { display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: end; gap: 7px 10px; }
+.assistente-campo-pergunta { width: 100%; min-height: 50px; max-height: 120px; resize: vertical; padding: 12px; border: 1px solid #aebfc7; border-radius: 9px; color: #183847; background: #fff; font: inherit; font-size: .86rem; line-height: 1.4; }
+.assistente-campo-pergunta::placeholder { color: #76858e; }
+.assistente-campo-pergunta:disabled { background: #f4f6f7; }
+.assistente-contador { grid-column: 1; color: #697983; font-size: .72rem; text-align: right; }
+.assistente-enviar { display: grid; width: 42px; height: 42px; grid-column: 2; grid-row: 1; place-items: center; border: 0; border-radius: 9px; color: #fff; background: #008b98; font-size: 1rem; cursor: pointer; }
+.assistente-enviar:hover:not(:disabled) { background: #007581; }
+.assistente-enviar:disabled { opacity: .55; cursor: wait; }
+.assistente-privacidade { margin: 7px 0 0; color: #667984; font-size: .71rem; line-height: 1.4; }
+
+@media (max-width: 600px) {
+  .guia-app .guia-faixa-contexto { gap: 8px; padding: 10px 12px; }
+  .guia-app .guia-faixa-contexto > span:nth-child(2) { max-width: 54%; font-size: .7rem; line-height: 1.3; }
+  .assistente-botao-ajuda { min-height: 40px; gap: 7px; padding: 8px 12px; font-size: .73rem; }
+  .assistente-dialogo { inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; border-radius: 0; }
+  .assistente-cabecalho { min-height: 70px; padding: 12px 15px; }
+  .assistente-cabecalho .assistente-contexto { bottom: -40px; min-height: 40px; padding-inline: 15px; }
+  .assistente-ajuda-conteudo { gap: 12px; padding: 23px 15px calc(24px + env(safe-area-inset-bottom)); }
+  .assistente-cartao { grid-template-columns: 32px minmax(0, 1fr); gap: 9px; padding: 15px 12px; }
+  .assistente-chat { padding-top: 40px; }
+  .assistente-historico { gap: 13px; padding: 17px 14px; }
+  .assistente-mensagem { max-width: 96%; }
+  .assistente-sugestoes { gap: 8px; padding: 10px 12px; }
+  .assistente-sugestao { max-width: 260px; white-space: normal; text-align: left; }
+  .assistente-compositor { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .assistente-campo-pergunta { min-height: 46px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistente-botao-ajuda,
+  .assistente-link-contato { transition: none; }
+  .assistente-botao-ajuda:hover { transform: none; }
+}
