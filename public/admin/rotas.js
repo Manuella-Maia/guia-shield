@@ -40,7 +40,7 @@ function criarCabecalhoAdmin() {
   iconeEscudo.setAttribute('aria-hidden', 'true');
 
   const logotipo = criarElemento('img', 'admin-brand-logo');
-  logotipo.src = '/img/Logo%20MBR.png';
+  logotipo.src = '/img/LogoMBR.png';
   logotipo.alt = 'MBR';
   marca.append(iconeEscudo, logotipo);
 
