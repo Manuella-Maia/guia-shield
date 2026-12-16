@@ -2,9 +2,11 @@ import { api } from '../js/api.js';
 import { renderizarLogin } from './views/login.js';
 import { renderProdutos } from './views/produtos.js';
 import { renderEditor } from './views/editor/editor.js';
+import { renderPainel } from './views/painel.js';
 
 const ROTA_LOGIN = '#/login';
 const ROTA_PRODUTOS = '#/produtos';
+const ROTA_ANALISES = '#/analises';
 
 /** Cria um elemento e, quando fornecidos, aplica classe e conteúdo textual seguro. */
 function criarElemento(tag, classe = '', texto) {
@@ -29,7 +31,7 @@ function navegarPara(rota, substituirHistorico = false) {
 }
 
 /** Constrói a navegação comum das páginas protegidas do painel. */
-function criarCabecalhoAdmin() {
+function criarCabecalhoAdmin(rotaAtual) {
   // Marca e link Guias retornam ao catálogo; o botão Sair é tratado pelo roteador.
   const cabecalho = criarElemento('header', 'admin-topbar');
   const marca = criarElemento('a', 'admin-brand');
@@ -46,13 +48,23 @@ function criarCabecalhoAdmin() {
 
   const navegacao = criarElemento('nav', 'admin-nav');
   navegacao.setAttribute('aria-label', 'Navegação administrativa');
+  navegacao.id = 'admin-nav-mobile';
 
-  const linkGuias = criarElemento('a', 'admin-nav-link active');
+  // O botão só aparece no celular e deixa as opções recolhidas até a pessoa pedir para vê-las.
+  const botaoMenu = criarElemento('button', 'admin-menu-toggle');
+  botaoMenu.type = 'button';
+  botaoMenu.setAttribute('aria-controls', navegacao.id);
+  botaoMenu.setAttribute('aria-expanded', 'false');
+  botaoMenu.setAttribute('aria-label', 'Abrir menu');
+  botaoMenu.append(criarElemento('i', 'bi bi-list'));
+
+  const linkGuias = criarElemento('a', `admin-nav-link${rotaAtual === ROTA_PRODUTOS || rotaAtual.startsWith('#produto/') ? ' active' : ''}`);
   linkGuias.href = ROTA_PRODUTOS;
   linkGuias.append(
     criarElemento('i', 'bi bi-journals'),
     document.createTextNode('Guias'),
   );
+  linkGuias.addEventListener('click', fecharMenu);
 
   const botaoSair = criarElemento('button', 'admin-nav-link');
   botaoSair.type = 'button';
@@ -61,16 +73,46 @@ function criarCabecalhoAdmin() {
     criarElemento('i', 'bi bi-box-arrow-right'),
     document.createTextNode('Sair'),
   );
+  botaoSair.addEventListener('click', fecharMenu);
 
-  navegacao.append(linkGuias, botaoSair);
-  cabecalho.append(marca, navegacao);
+  const linkAnalises = criarElemento('a', `admin-nav-link${rotaAtual === ROTA_ANALISES ? ' active' : ''}`, 'Análises e Dúvidas');
+  linkAnalises.href = ROTA_ANALISES;
+  linkAnalises.dataset.adminAnalises = 'true';
+  linkAnalises.addEventListener('click', fecharMenu);
+
+  navegacao.append(linkGuias, linkAnalises, botaoSair);
+  cabecalho.append(marca, botaoMenu, navegacao);
+
+  /** Sincroniza o estado visual do menu com os atributos acessíveis do botão. */
+  function definirMenuAberto(aberto) {
+    cabecalho.dataset.menuAberto = String(aberto);
+    botaoMenu.setAttribute('aria-expanded', String(aberto));
+    botaoMenu.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
+    botaoMenu.replaceChildren(criarElemento('i', aberto ? 'bi bi-x-lg' : 'bi bi-list'));
+  }
+
+  /** Fecha o menu depois que uma opção que troca de tela é escolhida. */
+  function fecharMenu() {
+    definirMenuAberto(false);
+  }
+
+  botaoMenu.addEventListener('click', () => {
+    definirMenuAberto(cabecalho.dataset.menuAberto !== 'true');
+  });
+  cabecalho.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape' && cabecalho.dataset.menuAberto === 'true') {
+      fecharMenu();
+      botaoMenu.focus();
+    }
+  });
+  definirMenuAberto(false);
   return cabecalho;
 }
 
 /** Aceita somente rotas conhecidas e normaliza o alias antigo do catálogo. */
 function extrairRotaAtual(hash) {
   if (hash === '#produtos') return ROTA_PRODUTOS;
-  if (hash === ROTA_LOGIN || hash === ROTA_PRODUTOS) return hash;
+  if (hash === ROTA_LOGIN || hash === ROTA_PRODUTOS || hash === ROTA_ANALISES) return hash;
 
   const rotaProduto = hash.match(/^#produto\/(\d+)$/);
   return rotaProduto ? `#produto/${rotaProduto[1]}` : null;
@@ -158,10 +200,13 @@ export function iniciarRotasAdmin(container) {
 
     // As rotas protegidas compartilham cabeçalho e diferem apenas entre lista e editor.
     const estaNaLista = rotaAtual === ROTA_PRODUTOS;
-    const idProduto = estaNaLista ? null : Number(rotaAtual.slice('#produto/'.length));
-    document.title = estaNaLista ? 'Catálogo de guias | MBR Shield' : 'Editar guia | MBR Shield';
+    const estaEmAnalises = rotaAtual === ROTA_ANALISES;
+    const idProduto = estaNaLista || estaEmAnalises ? null : Number(rotaAtual.slice('#produto/'.length));
+    document.title = estaNaLista
+      ? 'Catálogo de guias | MBR Shield'
+      : estaEmAnalises ? 'Análises e dúvidas | MBR Shield' : 'Editar guia | MBR Shield';
 
-    const cabecalho = criarCabecalhoAdmin();
+    const cabecalho = criarCabecalhoAdmin(rotaAtual);
     cabecalho.querySelector('[data-admin-logout]').addEventListener('click', () => {
       void encerrarSessao();
     });
@@ -178,7 +223,9 @@ export function iniciarRotasAdmin(container) {
     const aoSessaoExpirar = () => window.dispatchEvent(new CustomEvent('admin:unauthorized'));
     const funcaoDeLimpeza = estaNaLista
       ? await renderProdutos(tela)
-      : await renderEditor(tela, idProduto, voltarAoCatalogo, { aoNaoAutorizado: aoSessaoExpirar });
+      : estaEmAnalises
+        ? await renderPainel(tela, { aoNaoAutorizado: aoSessaoExpirar })
+        : await renderEditor(tela, idProduto, voltarAoCatalogo, { aoNaoAutorizado: aoSessaoExpirar });
 
     if (numeroDestaNavegacao !== numeroNavegacao) {
       funcaoDeLimpeza?.();
